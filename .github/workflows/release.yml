@@ -1,4 +1,4 @@
-name: Build & Release Neon Arcade Android APK
+name: Build, QA & Release Neon Arcade Android APK
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build-and-qa:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
         with:
           gradle-version: 8.11.1
 
-      - name: Decode optional signing keystore
+      - name: Decode production signing keystore (if configured)
         if: env.KEYSTORE_BASE64 != ''
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -34,12 +34,32 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > release.jks
           echo "KEYSTORE_PATH=$PWD/release.jks" >> $GITHUB_ENV
 
-      - name: Build release APK
+      - name: Run unit tests & build release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease
+        run: |
+          gradle testReleaseUnitTest assembleRelease
+
+      - name: QA Gate — Verify APK signature, manifest, and bundled game assets
+        run: |
+          APK_IN=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          echo "Inspecting APK: $APK_IN"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+
+          echo "1. Verifying APK cryptographic signature..."
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_IN"
+
+          echo "2. Verifying APK manifest & launchable activity..."
+          "$BUILD_TOOLS/aapt2" dump badging "$APK_IN" | grep -E "package:|launchable-activity:|sdkVersion:|targetSdkVersion:"
+
+          echo "3. Verifying all 14 games + common.css + audio.js are bundled..."
+          unzip -l "$APK_IN" | grep "assets/games/common.css"
+          unzip -l "$APK_IN" | grep "assets/games/audio.js"
+          GAME_COUNT=$(unzip -l "$APK_IN" | grep -c "assets/games/neon-.*\.html")
+          echo "Bundled games count: $GAME_COUNT"
+          test "$GAME_COUNT" -eq 14
 
       - name: Package APK and checksum
         run: |
@@ -57,4 +77,3 @@ jobs:
           files: |
             NeonArcade-*-android.apk
             NeonArcade-*-android.apk.sha256
-
