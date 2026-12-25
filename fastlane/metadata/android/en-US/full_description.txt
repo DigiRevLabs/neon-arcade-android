@@ -3,3 +3,4 @@ Neon Arcade by DigiRevLabs packs 14 lightweight retro classics into one offline 
 Neon Snake, Neon Drop, Neon 2048, Neon Word, Neon Breakout, Neon Pong, Neon Chomp, Neon Flap, Neon Mines, Neon Asteroids, Neon Hopper, Neon Run, Neon Defender, and Neon Strike.
 
 All high scores and daily streaks are stored privately on your device.
+

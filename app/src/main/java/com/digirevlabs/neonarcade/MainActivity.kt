@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -89,6 +90,7 @@ fun NeonArcadeApp() {
 
 @Composable
 private fun ArcadeHomeScreen(onSelectGame: (ArcadeGame) -> Unit) {
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -100,20 +102,20 @@ private fun ArcadeHomeScreen(onSelectGame: (ArcadeGame) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text(
-                    text = "DIGIREVLABS",
-                    color = Cyan,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 2.sp
-                )
+            Column(modifier = Modifier.clickable { uriHandler.openUri("https://digirevlabs.com/arcade") }) {
                 Text(
                     text = "Neon Arcade",
                     color = TextPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "by DigiRevLabs • digirevlabs.com",
+                    color = Cyan,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.sp
                 )
             }
             Text(
@@ -222,3 +224,4 @@ private fun GamePlayerScreen(game: ArcadeGame, onBack: () -> Unit) {
         )
     }
 }
+

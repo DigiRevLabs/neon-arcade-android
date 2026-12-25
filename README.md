@@ -1,4 +1,6 @@
-# Neon Arcade for Android (14-in-1 Offline)
+# Neon Arcade for Android — by [DigiRevLabs](https://digirevlabs.com)
+
+> **Part of the [DigiRevLabs](https://digirevlabs.com) Open-Source Suite** — Play online anytime at **[digirevlabs.com/arcade](https://digirevlabs.com/arcade)** or explore more apps at **[digirevlabs.com](https://digirevlabs.com)**.
 
 All 14 **DigiRevLabs Neon Arcade** retro games bundled into a single native Android app—**100% offline, zero ads, zero accounts, zero tracking**.
 
@@ -16,3 +18,4 @@ gradle assembleRelease
 
 ## License
 MIT License — Copyright (c) 2026 [DigiRevLabs](https://digirevlabs.com).
+

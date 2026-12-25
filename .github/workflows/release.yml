@@ -57,3 +57,4 @@ jobs:
           files: |
             NeonArcade-*-android.apk
             NeonArcade-*-android.apk.sha256
+

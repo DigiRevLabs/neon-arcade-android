@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "NeonArcade"
 include(":app")
+
