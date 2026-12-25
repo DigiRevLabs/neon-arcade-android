@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Flap</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@500;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; height: 100dvh; background: #04040a;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; font-family: 'Orbitron', sans-serif;
+    user-select: none; touch-action: none; color: #f8fafc;
+  }
+  #wrap {
+    position: relative;
+    width: min(100vw, 480px);
+    height: min(100dvh, 700px);
+    overflow: hidden;
+    background: #050611;
+    border-radius: 12px;
+  }
+  #wrap::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.2) 50%);
+    background-size: 100% 4px; pointer-events: none; z-index: 30; opacity: 0.42;
+  }
+  #wrap.wrap-light { background: #eef6ff; color: #0f172a; }
+  #wrap.wrap-light::after { opacity: 0.06; }
+
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+  .hud {
+    position: absolute; top: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; z-index: 15;
+  }
+  .score-big {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    font-size: 46px; font-weight: 900; color: #ffffff;
+    text-shadow: 0 0 22px rgba(0, 229, 255, 0.75);
+    pointer-events: none; z-index: 15; font-variant-numeric: tabular-nums;
+  }
+  .wrap-light .score-big { color: #0f172a; text-shadow: 0 2px 10px rgba(255,255,255,0.85); }
+
+  .hud-pill {
+    background: rgba(10, 14, 28, 0.72); backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    padding: 5px 12px; border-radius: 99px;
+    font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: 0.08em;
+  }
+  .hud-pill span { color: #00e5ff; font-weight: 900; margin-left: 4px; }
+  .wrap-light .hud-pill { background: rgba(255,255,255,0.86); border-color: rgba(15,23,42,0.12); color: #475569; }
+  .wrap-light .hud-pill span { color: #0284c7; }
+
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(5, 5, 16, 0.84); backdrop-filter: blur(7px);
+    z-index: 25; transition: opacity 0.22s; padding: 24px; text-align: center;
+  }
+  .wrap-light .overlay { background: rgba(248, 250, 252, 0.88); color: #0f172a; }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h1 {
+    font-size: clamp(28px, 8vw, 44px); font-weight: 900; letter-spacing: 3px;
+    background: linear-gradient(135deg, #00e5ff, #ff007f);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .overlay p {
+    color: #94a3b8; font-size: 13px; margin-bottom: 18px;
+    max-width: 320px; line-height: 1.6;
+  }
+  .wrap-light .overlay p { color: #475569; }
+
+  .medal-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 14px; padding: 14px 24px; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .wrap-light .medal-card { background: #ffffff; border-color: rgba(15,23,42,0.14); }
+  .medal-badge {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 900; letter-spacing: 0.08em;
+    border: 2px solid #475569; color: #94a3b8;
+  }
+  .medal-stats { text-align: left; font-size: 12px; color: #94a3b8; line-height: 1.8; }
+  .medal-stats strong { color: #ffffff; font-size: 16px; margin-left: 6px; }
+  .wrap-light .medal-stats strong { color: #0f172a; }
+
+  .btn {
+    padding: 13px 32px; background: rgba(0, 229, 255, 0.14);
+    border: 2px solid #00e5ff; color: #00e5ff;
+    font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; border-radius: 10px; cursor: pointer;
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.28); transition: all 0.18s;
+  }
+  .btn:hover { background: #00e5ff; color: #04040a; transform: translateY(-1px); }
+  .wrap-light .btn { background: #0284c7; border-color: #0284c7; color: #ffffff; box-shadow: none; }
+</style>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div id="wrap">
+  <div class="hud">
+    <div class="hud-pill">BEST <span id="best-val">0</span></div>
+    <div class="hud-pill">TIER <span id="tier-val">CYBER</span></div>
+  </div>
+  <div class="score-big" id="score-big">0</div>
+  <canvas id="c"></canvas>
+
+  <div class="overlay" id="start-screen">
+    <h1>NEON FLAP</h1>
+    <p>Thread your hover-drone through glowing laser gates above the midnight skyline. One tap to thrust.</p>
+    <div class="instructions">
+      <div><kbd>SPACE</kbd> / <kbd>↑</kbd> / Click to Thrust</div>
+      <div class="mobile-hint">Mobile: Tap anywhere on screen</div>
+    </div>
+    <button class="btn" id="start-btn">LAUNCH DRONE</button>
+  </div>
+
+  <div class="overlay hidden" id="over-screen">
+    <h1>DRONE DOWN</h1>
+    <div class="medal-card">
+      <div class="medal-badge" id="medal-badge">NONE</div>
+      <div class="medal-stats">
+        <div>SCORE <strong id="final-score">0</strong></div>
+        <div>BEST <strong id="final-best">0</strong></div>
+      </div>
+    </div>
+    <button class="btn" id="retry-btn">FLY AGAIN</button>
+  </div>
+</div>
+
+<script src="audio.js"></script>
+<script>
+const BEST_KEY = 'neonflap_best_v1';
+
+const wrap = document.getElementById('wrap');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const scoreBig = document.getElementById('score-big');
+const bestVal = document.getElementById('best-val');
+const tierVal = document.getElementById('tier-val');
+const startScreen = document.getElementById('start-screen');
+const overScreen = document.getElementById('over-screen');
+const finalScore = document.getElementById('final-score');
+const finalBest = document.getElementById('final-best');
+const medalBadge = document.getElementById('medal-badge');
+
+let isLight = false;
+let aiMode = false;
+let godMode = false;
+
+function notifyParentMode() {
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'arcade-mode-state', ai: aiMode, god: godMode }, '*');
+    }
+  } catch (e) {}
+}
+
+function startRun() {
+  startScreen.classList.add('hidden');
+  overScreen.classList.add('hidden');
+  resetGame();
+  state = 'playing';
+  spawnGate(W + 90);
+  spawnGate(W + 310);
+  drone.vy = -5.6;
+}
+
+function setAiMode(enabled, autoStart = false) {
+  aiMode = !!enabled;
+  if (aiMode && autoStart && state !== 'playing') {
+    startRun();
+  }
+  notifyParentMode();
+}
+
+function setGodMode(enabled, autoStart = false) {
+  godMode = !!enabled;
+  if (godMode && autoStart && state !== 'playing') {
+    startRun();
+  }
+  if (godMode && state === 'playing') {
+    emitSparks(drone.x, drone.y, '#ffea00', 14);
+  }
+  notifyParentMode();
+}
+
+function applyTheme(light) {
+  isLight = !!light;
+  wrap.classList.toggle('wrap-light', isLight);
+}
+try {
+  if (window.parent && window.parent.document.documentElement.classList.contains('light')) applyTheme(true);
+} catch (e) {}
+window.addEventListener('message', e => {
+  if (!e.data) return;
+  if (e.data.type === 'theme') applyTheme(e.data.theme === 'light');
+  if (e.data.type === 'arcade-set-ai') setAiMode(!!e.data.enabled, true);
+  if (e.data.type === 'arcade-set-god') setGodMode(!!e.data.enabled, true);
+});
+try {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'arcade-capabilities', ai: true, god: true }, '*');
+  }
+} catch (e) {}
+
+let W = 420;
+let H = 640;
+function resize() {
+  W = wrap.clientWidth;
+  H = wrap.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+let state = 'ready'; // ready | playing | over
+let score = 0;
+let best = Number(localStorage.getItem(BEST_KEY) || 0);
+let overTimestamp = 0;
+let shake = 0;
+let tick = 0;
+let bgOffset = 0;
+
+bestVal.textContent = best;
+
+const drone = { x: 110, y: 280, vy: 0, rot: 0, r: 14 };
+let trail = [];
+let gates = [];
+let particles = [];
+let buildings = [];
+
+function initSkyline() {
+  buildings = [];
+  let x = 0;
+  while (x < 900) {
+    const bw = 28 + Math.random() * 44;
+    const bh = 65 + Math.random() * 140;
+    buildings.push({ x, w: bw, h: bh, lit: Math.random() > 0.35 });
+    x += bw + 6;
+  }
+}
+
+function resetGame() {
+  score = 0;
+  shake = 0;
+  scoreBig.textContent = '0';
+  tierVal.textContent = 'CYBER';
+  drone.x = Math.round(W * 0.27);
+  drone.y = Math.round(H * 0.46);
+  drone.vy = 0;
+  drone.rot = 0;
+  trail = [];
+  gates = [];
+  particles = [];
+}
+
+function getGateAccent(sc) {
+  if (sc >= 40) return '#ff007f';
+  if (sc >= 25) return '#a855f7';
+  if (sc >= 10) return '#39ff14';
+  return '#00e5ff';
+}
+
+function spawnGate(xPos) {
+  const gap = Math.max(124, 158 - Math.min(score, 40) * 0.7);
+  const margin = 82;
+  const gapY = margin + Math.random() * (H - margin * 2 - gap - 44);
+  gates.push({
+    x: xPos,
+    w: 58,
+    gapY,
+    gap,
+    passed: false,
+    color: getGateAccent(score),
+  });
+}
+
+function emitSparks(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 1.4 + Math.random() * 4.2;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 1,
+      size: 2 + Math.random() * 3,
+      color,
+    });
+  }
+}
+
+function flap(fromUser = true) {
+  if (fromUser && aiMode) {
+    setAiMode(false);
+  }
+  if (state === 'ready') {
+    startScreen.classList.add('hidden');
+    overScreen.classList.add('hidden');
+    resetGame();
+    state = 'playing';
+    spawnGate(W + 90);
+    spawnGate(W + 310);
+  } else if (state === 'over') {
+    if (performance.now() - overTimestamp < 420) return;
+    overScreen.classList.add('hidden');
+    resetGame();
+    state = 'playing';
+    spawnGate(W + 90);
+    spawnGate(W + 310);
+  }
+
+  if (state === 'playing') {
+    drone.vy = -7.6;
+    emitSparks(drone.x - 12, drone.y + 4, godMode ? '#ffea00' : '#00e5ff', 6);
+    if (window.arcadeAudio) window.arcadeAudio.playTone(340, 'sine', 0.11, 0.09, 240);
+  }
+}
+
+function triggerGameOver() {
+  state = 'over';
+  overTimestamp = performance.now();
+  shake = 12;
+  emitSparks(drone.x, drone.y, '#ff007f', 26);
+  if (window.arcadeAudio) window.arcadeAudio.playDeath();
+
+  if (score > best) {
+    best = score;
+    localStorage.setItem(BEST_KEY, String(best));
+  }
+  bestVal.textContent = best;
+  finalScore.textContent = score;
+  finalBest.textContent = best;
+
+  let medal = { label: 'NONE', color: '#64748b' };
+  if (score >= 50) medal = { label: 'PLAT', color: '#00e5ff' };
+  else if (score >= 25) medal = { label: 'GOLD', color: '#ffea00' };
+  else if (score >= 12) medal = { label: 'SILV', color: '#e2e8f0' };
+  else if (score >= 5) medal = { label: 'BRNZ', color: '#fb923c' };
+
+  medalBadge.textContent = medal.label;
+  medalBadge.style.borderColor = medal.color;
+  medalBadge.style.color = medal.color;
+  medalBadge.style.boxShadow = score >= 5 ? `0 0 14px ${medal.color}55` : 'none';
+
+  setTimeout(() => overScreen.classList.remove('hidden'), 260);
+}
+
+function update() {
+  tick++;
+  const groundY = H - 38;
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.08;
+    p.life -= 0.032;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  if (shake > 0) shake *= 0.85;
+
+  if (state === 'ready') {
+    bgOffset = (bgOffset + 0.8) % 900;
+    drone.y = H * 0.45 + Math.sin(tick * 0.08) * 10;
+    return;
+  }
+
+  if (state !== 'playing') return;
+
+  const speed = 2.95 + Math.min(1.6, score * 0.035);
+  bgOffset = (bgOffset + speed * 0.38) % 900;
+
+  // AI Auto-Play: smoothly track the exact center of the upcoming laser gate gap
+  if (aiMode) {
+    let nextGate = null;
+    for (const g of gates) {
+      if (g.x + g.w > drone.x - drone.r) {
+        nextGate = g;
+        break;
+      }
+    }
+    const targetY = nextGate ? nextGate.gapY + nextGate.gap * 0.5 : H * 0.45;
+    const topSafe = nextGate ? nextGate.gapY + 26 : 36;
+    const nearFloor = drone.y > groundY - 52;
+    if ((drone.y > targetY + 10 && drone.vy >= -0.6 && drone.y - 26 > topSafe) || (nearFloor && drone.vy > 0)) {
+      flap(false);
+    }
+  }
+
+  drone.vy += 0.42;
+  drone.vy = Math.min(drone.vy, 10.5);
+  drone.y += drone.vy;
+  drone.rot = Math.max(-0.55, Math.min(1.15, drone.vy * 0.095));
+
+  trail.push({ x: drone.x - 10, y: drone.y, hue: (tick * 8) % 360 });
+  if (trail.length > 22) trail.shift();
+  for (const pt of trail) pt.x -= speed;
+
+  // Spawn next gate
+  const last = gates[gates.length - 1];
+  if (!last || last.x < W - 215) {
+    spawnGate(W + 36);
+  }
+
+  const hitR = drone.r - 3;
+  for (let i = gates.length - 1; i >= 0; i--) {
+    const g = gates[i];
+    g.x -= speed;
+
+    if (!g.passed && g.x + g.w < drone.x) {
+      g.passed = true;
+      score += godMode ? 2 : 1;
+      scoreBig.textContent = score;
+      tierVal.textContent = score >= 40 ? 'HYPER' : score >= 25 ? 'PLASMA' : score >= 10 ? 'OVERDRIVE' : 'CYBER';
+      emitSparks(drone.x + 12, drone.y, godMode ? '#ffea00' : g.color, 10);
+      if (window.arcadeAudio) window.arcadeAudio.playScore();
+    }
+
+    // Collision check (pass straight through in God Mode)
+    if (drone.x + hitR > g.x && drone.x - hitR < g.x + g.w) {
+      if (drone.y - hitR < g.gapY || drone.y + hitR > g.gapY + g.gap) {
+        if (godMode) {
+          if (tick % 3 === 0) emitSparks(drone.x, drone.y, '#ffea00', 4);
+        } else {
+          triggerGameOver();
+          return;
+        }
+      }
+    }
+
+    if (g.x + g.w < -20) gates.splice(i, 1);
+  }
+
+  if (drone.y + hitR >= groundY || drone.y - hitR <= 0) {
+    if (godMode) {
+      if (drone.y + hitR >= groundY) {
+        drone.y = groundY - hitR;
+        drone.vy = -6.8;
+        emitSparks(drone.x, groundY - 4, '#ffea00', 10);
+      } else {
+        drone.y = hitR;
+        drone.vy = Math.max(1.6, Math.abs(drone.vy) * 0.5);
+        emitSparks(drone.x, 4, '#ffea00', 8);
+      }
+    } else {
+      drone.y = Math.max(hitR, Math.min(groundY - hitR, drone.y));
+      triggerGameOver();
+    }
+  }
+}
+
+function draw() {
+  const groundY = H - 38;
+  ctx.save();
+  if (shake > 0.5) {
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  }
+
+  // Sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  if (isLight) {
+    sky.addColorStop(0, '#dbeafe');
+    sky.addColorStop(1, '#f8fafc');
+  } else {
+    sky.addColorStop(0, '#070a1c');
+    sky.addColorStop(0.65, '#0b1026');
+    sky.addColorStop(1, '#140b24');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle synth horizon grid
+  ctx.strokeStyle = isLight ? 'rgba(2, 132, 199, 0.08)' : 'rgba(0, 229, 255, 0.07)';
+  ctx.lineWidth = 1;
+  for (let y = 40; y < groundY; y += 44) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Parallax cyber skyline
+  for (const b of buildings) {
+    let bx = b.x - bgOffset;
+    if (bx + b.w < 0) bx += 900;
+    if (bx > W) continue;
+    const by = groundY - b.h;
+    ctx.fillStyle = isLight ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(bx, by, b.w, b.h);
+    ctx.strokeStyle = isLight ? 'rgba(100, 116, 139, 0.25)' : 'rgba(56, 189, 248, 0.16)';
+    ctx.strokeRect(bx, by, b.w, b.h);
+  }
+
+  // Laser gates
+  for (const g of gates) {
+    const col = isLight ? '#0284c7' : g.color;
+    const drawPillar = (y, h, capAtBottom) => {
+      ctx.fillStyle = isLight ? 'rgba(2, 132, 199, 0.16)' : `${col}22`;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = isLight ? 0 : 12;
+      ctx.fillRect(g.x, y, g.w, h);
+      ctx.strokeRect(g.x, y, g.w, h);
+      // Glowing emitter cap
+      const capY = capAtBottom ? y + h - 14 : y;
+      ctx.fillStyle = col;
+      ctx.fillRect(g.x - 4, capY, g.w + 8, 14);
+      ctx.shadowBlur = 0;
+    };
+    drawPillar(0, g.gapY, true);
+    drawPillar(g.gapY + g.gap, groundY - (g.gapY + g.gap), false);
+  }
+
+  // Ground energy strip
+  ctx.fillStyle = isLight ? '#cbd5e1' : '#090d1e';
+  ctx.fillRect(0, groundY, W, H - groundY);
+  ctx.strokeStyle = isLight ? '#0284c7' : '#ff007f';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+  // Plasma / rainbow ribbon trail
+  if (trail.length > 1) {
+    for (let i = 1; i < trail.length; i++) {
+      const a = i / trail.length;
+      if (godMode) {
+        const hue = (trail[i].hue !== undefined ? trail[i].hue : (tick * 8 + i * 14)) % 360;
+        ctx.strokeStyle = `hsla(${hue}, 100%, 60%, ${a * 0.9})`;
+        ctx.lineWidth = a * 10;
+      } else {
+        ctx.strokeStyle = isLight ? `rgba(2,132,199,${a * 0.5})` : `rgba(0,229,255,${a * 0.7})`;
+        ctx.lineWidth = a * 8;
+      }
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+      ctx.lineTo(trail[i].x, trail[i].y);
+      ctx.stroke();
+    }
+  }
+
+  // Golden halo in God Mode
+  if (godMode) {
+    ctx.save();
+    const haloR = 23 + Math.sin(tick * 0.18) * 3;
+    ctx.strokeStyle = 'rgba(255, 234, 0, 0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = '#ffea00';
+    ctx.shadowBlur = isLight ? 4 : 18;
+    ctx.beginPath();
+    ctx.arc(drone.x, drone.y, haloR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Hover drone
+  ctx.save();
+  ctx.translate(drone.x, drone.y);
+  ctx.rotate(drone.rot);
+  ctx.shadowColor = godMode ? '#ffea00' : '#00e5ff';
+  ctx.shadowBlur = isLight ? 0 : (godMode ? 22 : 16);
+  ctx.fillStyle = godMode ? '#fff59d' : (isLight ? '#0f172a' : '#ffffff');
+  ctx.beginPath();
+  ctx.moveTo(18, 0);
+  ctx.lineTo(-12, -12);
+  ctx.lineTo(-6, 0);
+  ctx.lineTo(-12, 12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cockpit visor
+  ctx.fillStyle = godMode ? '#ffea00' : '#00e5ff';
+  ctx.beginPath();
+  ctx.arc(4, -2, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Particles
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Subtle on-canvas mode badge for recorded clips
+  if (state === 'playing' && (aiMode || godMode)) {
+    const modeTags = [];
+    if (aiMode) modeTags.push('AI AUTO-PLAY');
+    if (godMode) modeTags.push('GOD MODE');
+    ctx.save();
+    ctx.font = '700 9.5px "JetBrains Mono", monospace';
+    const label = modeTags.join(' · ');
+    const tw = ctx.measureText(label).width + 16;
+    ctx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.74)' : 'rgba(5, 6, 18, 0.76)';
+    ctx.beginPath();
+    ctx.roundRect(W - tw - 10, groundY - 28, tw, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = godMode ? '#ffea00' : '#00e5ff';
+    ctx.textAlign = 'right';
+    ctx.fillText(label, W - 18, groundY - 15);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+let lastTime = performance.now();
+let acc = 0;
+const STEP = 1000 / 60;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(50, now - lastTime);
+  lastTime = now;
+  acc += dt;
+  while (acc >= STEP) {
+    acc -= STEP;
+    update();
+  }
+  draw();
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  flap();
+});
+document.getElementById('start-btn').addEventListener('click', e => {
+  e.stopPropagation();
+  flap();
+});
+document.getElementById('retry-btn').addEventListener('click', e => {
+  e.stopPropagation();
+  overTimestamp = 0;
+  flap();
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+    e.preventDefault();
+    flap();
+  }
+});
+
+initSkyline();
+resize();
+resetGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

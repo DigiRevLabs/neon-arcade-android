@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Chomp</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@500;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; height: 100dvh; background: #04040a;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; font-family: 'Orbitron', sans-serif;
+    user-select: none; touch-action: none; color: #f8fafc;
+  }
+  #wrap {
+    position: relative;
+    width: min(100vw, 560px);
+    height: min(100dvh, 760px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    padding: 8px 8px 10px;
+    background: radial-gradient(circle at 50% 40%, #0b0e20 0%, #050510 78%);
+    overflow: hidden;
+  }
+  #wrap::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.22) 50%);
+    background-size: 100% 4px; pointer-events: none; z-index: 30; opacity: 0.45;
+  }
+  #wrap.wrap-light {
+    background: radial-gradient(circle at 50% 40%, #eef2ff 0%, #f8fafc 78%);
+    color: #0f172a;
+  }
+  #wrap.wrap-light::after { opacity: 0.08; }
+
+  .hud {
+    width: 100%; max-width: 460px;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 5px; z-index: 10; flex-wrap: nowrap;
+  }
+  .hud-pill {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 234, 0, 0.28);
+    border-radius: 10px; padding: 4px 8px;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em;
+    color: #94a3b8; display: flex; align-items: center; gap: 4px;
+    white-space: nowrap;
+  }
+  .hud-pill span { color: #ffea00; font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .hud-pill.cyan span { color: #00e5ff; }
+  .wrap-light .hud-pill { background: rgba(255,255,255,0.9); border-color: rgba(15,23,42,0.12); color: #64748b; }
+  .wrap-light .hud-pill span { color: #b45309; }
+  .wrap-light .hud-pill.cyan span { color: #0284c7; }
+
+  .mode-bar {
+    width: 100%; max-width: 460px;
+    display: flex; justify-content: center; align-items: center;
+    gap: 6px; margin-top: 5px; z-index: 12; flex-wrap: wrap;
+  }
+  .mode-btn {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #94a3b8;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: all 0.18s ease;
+    touch-action: manipulation;
+  }
+  .mode-btn:hover { border-color: rgba(0, 229, 255, 0.5); color: #e2e8f0; }
+  .mode-btn.active-ai {
+    background: rgba(0, 229, 255, 0.16);
+    border-color: #00e5ff;
+    color: #00e5ff;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.28);
+  }
+  .mode-btn.active-god {
+    background: rgba(255, 234, 0, 0.18);
+    border-color: #ffea00;
+    color: #ffea00;
+    box-shadow: 0 0 12px rgba(255, 234, 0, 0.32);
+  }
+  .mode-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; opacity: 0.45;
+  }
+  .mode-btn.active-ai .mode-dot,
+  .mode-btn.active-god .mode-dot { opacity: 1; }
+  .wrap-light .mode-btn {
+    background: rgba(255,255,255,0.92);
+    border-color: rgba(15,23,42,0.16);
+    color: #475569;
+  }
+  .wrap-light .mode-btn.active-ai {
+    background: rgba(2, 132, 199, 0.12);
+    border-color: #0284c7;
+    color: #0284c7;
+    box-shadow: none;
+  }
+  .wrap-light .mode-btn.active-god {
+    background: rgba(217, 119, 6, 0.14);
+    border-color: #d97706;
+    color: #b45309;
+    box-shadow: none;
+  }
+
+  #canvas-holder {
+    position: relative;
+    flex: 1; width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 0; padding: 6px 0;
+  }
+  canvas {
+    display: block; border-radius: 12px;
+    border: 1.5px solid rgba(0, 229, 255, 0.3);
+    box-shadow: 0 0 32px rgba(0, 229, 255, 0.14);
+  }
+  .wrap-light canvas {
+    border-color: rgba(2, 132, 199, 0.35);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  .dpad {
+    display: none; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 46px);
+    gap: 6px; z-index: 12; margin-top: 4px;
+    touch-action: manipulation;
+  }
+  @media (pointer: coarse), (max-width: 768px) {
+    .dpad { display: grid; }
+  }
+  .dpad-btn {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(0, 229, 255, 0.34);
+    color: #00e5ff; border-radius: 10px;
+    font-family: 'Orbitron', sans-serif; font-size: 16px; font-weight: 900;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+    user-select: none;
+    transition: background 0.1s ease, color 0.1s ease, transform 0.08s ease, box-shadow 0.12s ease;
+  }
+  .dpad-btn:active,
+  .dpad-btn.pressed {
+    background: #00e5ff; color: #050510; transform: scale(0.95);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.5);
+  }
+  .dpad-btn.queued {
+    border-color: #ffea00;
+    color: #ffea00;
+    box-shadow: 0 0 10px rgba(255, 234, 0, 0.28);
+  }
+  .wrap-light .dpad-btn { background: #e2e8f0; border-color: #cbd5e1; color: #0f172a; }
+  .wrap-light .dpad-btn:active,
+  .wrap-light .dpad-btn.pressed { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+  .wrap-light .dpad-btn.queued { border-color: #d97706; color: #b45309; }
+
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(5, 5, 16, 0.88); backdrop-filter: blur(8px);
+    z-index: 25; transition: opacity 0.25s; padding: 24px; text-align: center;
+  }
+  .wrap-light .overlay { background: rgba(248, 250, 252, 0.92); color: #0f172a; }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h1 {
+    font-size: clamp(26px, 8vw, 42px); font-weight: 900; letter-spacing: 3px;
+    background: linear-gradient(135deg, #ffea00, #ff007f);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .overlay p {
+    color: #94a3b8; font-size: 13px; margin-bottom: 16px;
+    max-width: 340px; line-height: 1.6;
+  }
+  .wrap-light .overlay p { color: #475569; }
+  .overlay-actions {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center;
+  }
+  .btn {
+    padding: 13px 28px; background: rgba(255, 234, 0, 0.14);
+    border: 2px solid #ffea00; color: #ffea00;
+    font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; border-radius: 10px; cursor: pointer;
+    box-shadow: 0 0 20px rgba(255, 234, 0, 0.28); transition: all 0.18s;
+  }
+  .btn:hover { background: #ffea00; color: #04040a; transform: translateY(-1px); }
+  .btn-secondary {
+    padding: 11px 18px; background: rgba(0, 229, 255, 0.12);
+    border: 1.5px solid #00e5ff; color: #00e5ff;
+    font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; border-radius: 10px; cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-secondary:hover { background: #00e5ff; color: #04040a; }
+  .wrap-light .btn { background: #d97706; border-color: #d97706; color: #ffffff; box-shadow: none; }
+  .wrap-light .btn-secondary { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+</style>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div id="wrap">
+  <div class="hud">
+    <div class="hud-pill">SCORE <span id="score">0</span></div>
+    <div class="hud-pill cyan">LVL <span id="level">1</span></div>
+    <div class="hud-pill">LIVES <span id="lives">3</span></div>
+    <div class="hud-pill cyan">BEST <span id="best">0</span></div>
+  </div>
+
+  <div class="mode-bar" aria-label="Game modes">
+    <button type="button" class="mode-btn" id="ai-toggle" aria-pressed="false" title="Let AI auto-pilot Neon Chomp">
+      <span class="mode-dot"></span> AI Auto: <strong id="ai-label">OFF</strong>
+    </button>
+    <button type="button" class="mode-btn" id="god-toggle" aria-pressed="false" title="Invincible, pellet magnet, speed boost & instant ghost zap">
+      <span class="mode-dot"></span> God Mode: <strong id="god-label">OFF</strong>
+    </button>
+  </div>
+
+  <div id="canvas-holder">
+    <canvas id="c"></canvas>
+  </div>
+
+  <div class="dpad" aria-label="Touch directional pad">
+    <div></div>
+    <button type="button" class="dpad-btn" data-dir="up" aria-label="Move up">▲</button>
+    <div></div>
+    <button type="button" class="dpad-btn" data-dir="left" aria-label="Move left">◀</button>
+    <button type="button" class="dpad-btn" data-dir="down" aria-label="Move down">▼</button>
+    <button type="button" class="dpad-btn" data-dir="right" aria-label="Move right">▶</button>
+  </div>
+
+  <div class="overlay" id="start-screen">
+    <h1>NEON CHOMP</h1>
+    <p>Clear every glowing pellet in the cyber maze. Grab corner power orbs to turn hunter drones vulnerable.</p>
+    <div class="instructions">
+      <div><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Steer</div>
+      <div class="mobile-hint">Mobile: Swipe the maze or tap the D-pad below · Try AI Auto or God Mode!</div>
+    </div>
+    <div class="overlay-actions">
+      <button type="button" class="btn" id="start-btn">START MAZE</button>
+      <button type="button" class="btn-secondary" id="start-ai-btn">WATCH AI</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="over-screen">
+    <h1 id="over-title">GAME OVER</h1>
+    <p id="over-msg"></p>
+    <button type="button" class="btn" id="retry-btn">PLAY AGAIN</button>
+  </div>
+</div>
+
+<script src="audio.js"></script>
+<script>
+// 19 cols x 21 rows classic arcade maze
+// # wall, . pellet, o power orb, ' ' empty, - ghost gate
+const MAZE_TEMPLATE = [
+  '###################',
+  '#o.......#.......o#',
+  '#.##.###.#.###.##.#',
+  '#.................#',
+  '#.##.#.#####.#.##.#',
+  '#....#...#...#....#',
+  '####.### # ###.####',
+  '   #.#       #.#   ',
+  '####.# ##-## #.####',
+  '    .  #   #  .    ',
+  '####.# ##### #.####',
+  '   #.#       #.#   ',
+  '####.# ##### #.####',
+  '#........#........#',
+  '#.##.###.#.###.##.#',
+  '#o.#..... .....#.o#',
+  '##.#.#.#####.#.#.##',
+  '#....#...#...#....#',
+  '#.######.#.######.#',
+  '#.................#',
+  '###################',
+];
+
+const COLS = 19;
+const ROWS = 21;
+const BEST_KEY = 'neonchomp_best_v1';
+
+const wrap = document.getElementById('wrap');
+const holder = document.getElementById('canvas-holder');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const livesEl = document.getElementById('lives');
+const bestEl = document.getElementById('best');
+const startScreen = document.getElementById('start-screen');
+const overScreen = document.getElementById('over-screen');
+const overTitle = document.getElementById('over-title');
+const overMsg = document.getElementById('over-msg');
+const aiToggleBtn = document.getElementById('ai-toggle');
+const godToggleBtn = document.getElementById('god-toggle');
+const aiLabel = document.getElementById('ai-label');
+const godLabel = document.getElementById('god-label');
+const dpadButtons = Array.from(document.querySelectorAll('.dpad-btn'));
+
+let isLight = false;
+let aiMode = false;
+let godMode = false;
+
+function notifyParentMode() {
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'arcade-mode-state', ai: aiMode, god: godMode }, '*');
+    }
+  } catch (e) {}
+}
+
+function syncModeUI() {
+  aiToggleBtn.classList.toggle('active-ai', aiMode);
+  aiToggleBtn.setAttribute('aria-pressed', String(aiMode));
+  aiLabel.textContent = aiMode ? 'ON' : 'OFF';
+
+  godToggleBtn.classList.toggle('active-god', godMode);
+  godToggleBtn.setAttribute('aria-pressed', String(godMode));
+  godLabel.textContent = godMode ? 'ON' : 'OFF';
+
+  updateHUD();
+  notifyParentMode();
+}
+
+function setAiMode(enabled, autoStart = false) {
+  aiMode = !!enabled;
+  if (aiMode && autoStart && !running) {
+    startGame();
+  }
+  if (aiMode) freezeTimer = 0;
+  syncModeUI();
+}
+
+function setGodMode(enabled, autoStart = false) {
+  godMode = !!enabled;
+  if (godMode && autoStart && !running) {
+    startGame();
+  }
+  if (godMode && running) {
+    spawnSparks(player.x, player.y, '#ffea00', 18);
+  }
+  syncModeUI();
+}
+
+function applyTheme(light) {
+  isLight = !!light;
+  wrap.classList.toggle('wrap-light', isLight);
+}
+try {
+  if (window.parent && window.parent.document.documentElement.classList.contains('light')) applyTheme(true);
+} catch (e) {}
+
+window.addEventListener('message', e => {
+  if (!e.data) return;
+  if (e.data.type === 'theme') applyTheme(e.data.theme === 'light');
+  if (e.data.type === 'arcade-set-ai') setAiMode(!!e.data.enabled, true);
+  if (e.data.type === 'arcade-set-god') setGodMode(!!e.data.enabled, true);
+});
+
+// Announce AI & God mode capabilities to parent ArcadeGameClient
+try {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'arcade-capabilities', ai: true, god: true }, '*');
+  }
+} catch (e) {}
+
+let tileSize = 20;
+let boardW = COLS * tileSize;
+let boardH = ROWS * tileSize;
+
+function resize() {
+  const maxW = holder.clientWidth - 8;
+  const maxH = holder.clientHeight - 8;
+  tileSize = Math.max(12, Math.floor(Math.min(maxW / COLS, maxH / ROWS)));
+  boardW = COLS * tileSize;
+  boardH = ROWS * tileSize;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = `${boardW}px`;
+  canvas.style.height = `${boardH}px`;
+  canvas.width = Math.round(boardW * dpr);
+  canvas.height = Math.round(boardH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+let grid = [];
+let pelletsLeft = 0;
+let score = 0;
+let best = Number(localStorage.getItem(BEST_KEY) || 0);
+let lives = 3;
+let level = 1;
+let running = false;
+let frightTimer = 0;
+let ghostCombo = 0;
+let tick = 0;
+let freezeTimer = 0;
+let popups = [];
+let particles = [];
+
+bestEl.textContent = best;
+
+const DIRS = {
+  up:    { x: 0, y: -1 },
+  down:  { x: 0, y: 1 },
+  left:  { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const DIR_KEYS = ['up', 'down', 'left', 'right'];
+
+const player = {
+  x: 9, y: 15,
+  dir: 'left',
+  nextDir: 'left',
+  mouth: 0,
+  moving: true,
+};
+
+let ghosts = [];
+
+function createGhosts() {
+  return [
+    { name: 'blinky', color: '#ff0055', x: 9,  y: 7, dir: 'left',  inHouse: false, releaseDelay: 0 },
+    { name: 'pinky',  color: '#ff66cc', x: 9,  y: 9, dir: 'up',    inHouse: true,  releaseDelay: 90 },
+    { name: 'inky',   color: '#00e5ff', x: 8,  y: 9, dir: 'up',    inHouse: true,  releaseDelay: 210 },
+    { name: 'clyde',  color: '#ff9900', x: 10, y: 9, dir: 'up',    inHouse: true,  releaseDelay: 330 },
+  ];
+}
+
+function loadMaze() {
+  pelletsLeft = 0;
+  grid = MAZE_TEMPLATE.map(row => row.split('').map(ch => {
+    if (ch === '.' || ch === 'o') pelletsLeft++;
+    return ch;
+  }));
+}
+
+function resetPositions() {
+  player.x = 9;
+  player.y = 15;
+  player.dir = 'left';
+  player.nextDir = 'left';
+  player.moving = true;
+  ghosts = createGhosts();
+  frightTimer = 0;
+  ghostCombo = 0;
+  freezeTimer = aiMode ? 12 : 24;
+  highlightDpad(player.nextDir);
+}
+
+function updateHUD() {
+  scoreEl.textContent = score;
+  if (score > best) {
+    best = score;
+    localStorage.setItem(BEST_KEY, String(best));
+  }
+  bestEl.textContent = best;
+  levelEl.textContent = level;
+  livesEl.textContent = godMode ? '∞' : lives;
+}
+
+function startGame() {
+  score = 0;
+  lives = 3;
+  level = 1;
+  popups = [];
+  particles = [];
+  loadMaze();
+  resetPositions();
+  updateHUD();
+  startScreen.classList.add('hidden');
+  overScreen.classList.add('hidden');
+  running = true;
+}
+
+function isWall(c, r, allowGate = false) {
+  if (r < 0 || r >= ROWS) return true;
+  if (c < 0 || c >= COLS) return r !== 9; // warp tunnel on row 9
+  const ch = grid[r][c];
+  if (ch === '#') return true;
+  if (ch === '-' && !allowGate) return true;
+  return false;
+}
+
+function wrapCol(c, r) {
+  if (r === 9) {
+    if (c < 0) return COLS - 1;
+    if (c >= COLS) return 0;
+  }
+  return c;
+}
+
+function spawnSparks(gx, gy, color, count = 10) {
+  const px = (gx + 0.5) * tileSize;
+  const py = (gy + 0.5) * tileSize;
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+    const sp = 1 + Math.random() * 2.6;
+    particles.push({
+      x: px, y: py,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: 1, color, size: 2 + Math.random() * 2,
+    });
+  }
+}
+
+function eatTile(tc, tr) {
+  if (tr < 0 || tr >= ROWS || tc < 0 || tc >= COLS) return;
+  if (grid[tr][tc] === '.') {
+    grid[tr][tc] = ' ';
+    score += godMode ? 15 : 10;
+    pelletsLeft--;
+    updateHUD();
+    if (window.arcadeAudio && tick % 2 === 0) {
+      window.arcadeAudio.playTone(tick % 4 === 0 ? 440 : 520, 'triangle', 0.045, 0.045, 30);
+    }
+  } else if (grid[tr][tc] === 'o') {
+    grid[tr][tc] = ' ';
+    score += godMode ? 75 : 50;
+    pelletsLeft--;
+    frightTimer = Math.max(240, 420 - (level - 1) * 35);
+    ghostCombo = 0;
+    spawnSparks(tc, tr, '#00e5ff', 14);
+    updateHUD();
+    if (window.arcadeAudio) window.arcadeAudio.playScore();
+  }
+}
+
+// ── SMART BFS AI AUTO-PILOT ──────────────────────────────────────────
+function computeAiDirection() {
+  const startC = Math.max(0, Math.min(COLS - 1, Math.round(player.x)));
+  const startR = Math.max(0, Math.min(ROWS - 1, Math.round(player.y)));
+
+  const validDirs = DIR_KEYS.filter(k => {
+    const nc = wrapCol(startC + DIRS[k].x, startR + DIRS[k].y);
+    const nr = startR + DIRS[k].y;
+    return !isWall(nc, nr, false);
+  });
+  if (!validDirs.length) return player.dir;
+  if (validDirs.length === 1) return validDirs[0];
+
+  // Active dangerous ghosts (ignored in God Mode!)
+  const dangerGhosts = godMode
+    ? []
+    : ghosts.filter(g => !g.inHouse && frightTimer <= 40);
+
+  // Edible ghosts (frightened OR any active ghost in God Mode)
+  const edibleGhosts = ghosts.filter(g => !g.inHouse && (frightTimer > 45 || godMode));
+
+  // BFS from start tile to find shortest distance to targets
+  const distFromStart = Array.from({ length: ROWS }, () => new Int16Array(COLS).fill(-1));
+  const firstStep = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
+  const queue = [];
+
+  distFromStart[startR][startC] = 0;
+  for (const k of validDirs) {
+    const nc = wrapCol(startC + DIRS[k].x, startR + DIRS[k].y);
+    const nr = startR + DIRS[k].y;
+    if (distFromStart[nr][nc] === -1) {
+      distFromStart[nr][nc] = 1;
+      firstStep[nr][nc] = k;
+      queue.push([nc, nr]);
+    }
+  }
+
+  let nearestPelletDir = null;
+  let nearestOrbDir = null;
+  let nearestEdibleDir = null;
+  let nearestEdibleDist = Infinity;
+
+  let head = 0;
+  while (head < queue.length) {
+    const [c, r] = queue[head++];
+    const d = distFromStart[r][c];
+    const stepDir = firstStep[r][c];
+
+    if (!nearestPelletDir && (grid[r][c] === '.' || grid[r][c] === 'o')) {
+      nearestPelletDir = stepDir;
+    }
+    if (!nearestOrbDir && grid[r][c] === 'o') {
+      nearestOrbDir = stepDir;
+    }
+    for (const eg of edibleGhosts) {
+      if (Math.round(eg.x) === c && Math.round(eg.y) === r && d < nearestEdibleDist) {
+        nearestEdibleDist = d;
+        nearestEdibleDir = stepDir;
+      }
+    }
+
+    for (const k of DIR_KEYS) {
+      const nc = wrapCol(c + DIRS[k].x, r + DIRS[k].y);
+      const nr = r + DIRS[k].y;
+      if (!isWall(nc, nr, false) && distFromStart[nr][nc] === -1) {
+        distFromStart[nr][nc] = d + 1;
+        firstStep[nr][nc] = stepDir;
+        queue.push([nc, nr]);
+      }
+    }
+  }
+
+  // Score each candidate direction
+  let bestDir = validDirs[0];
+  let bestScore = -Infinity;
+
+  const closestDangerDist = dangerGhosts.reduce(
+    (min, g) => Math.min(min, Math.hypot(g.x - startC, g.y - startR)),
+    Infinity
+  );
+
+  for (const k of validDirs) {
+    const nc = wrapCol(startC + DIRS[k].x, startR + DIRS[k].y);
+    const nr = startR + DIRS[k].y;
+    let sc = 0;
+
+    // Danger avoidance
+    let minGhostDist = Infinity;
+    for (const g of dangerGhosts) {
+      const gd = Math.hypot(g.x - nc, g.y - nr);
+      if (gd < minGhostDist) minGhostDist = gd;
+      if (gd < 1.8) sc -= 900;
+      else if (gd < 3.2) sc -= 280 / gd;
+      else if (gd < 5.5) sc -= 55 / gd;
+    }
+
+    // Hunt edible ghosts when safe & close
+    if (nearestEdibleDir === k && nearestEdibleDist <= 10) {
+      sc += godMode ? 220 : 180;
+    }
+
+    // Grab power orb when ghosts are closing in
+    if (nearestOrbDir === k && closestDangerDist < 7 && !godMode) {
+      sc += 160;
+    }
+
+    // Follow shortest path to nearest pellet
+    if (nearestPelletDir === k) {
+      sc += 110;
+    }
+
+    // Immediate pellet reward
+    if (grid[nr][nc] === '.') sc += 32;
+    if (grid[nr][nc] === 'o') sc += 50;
+
+    // Slight preference to keep momentum and avoid jittery 180 turns unless escaping
+    if (k === OPPOSITE[player.dir] && minGhostDist > 3.5) {
+      sc -= 26;
+    }
+
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestDir = k;
+    }
+  }
+
+  return bestDir;
+}
+
+function stepPlayer() {
+  const baseSpeed = Math.min(0.148, 0.112 + (level - 1) * 0.008);
+  const speed = godMode ? baseSpeed * 1.24 : baseSpeed;
+  const cx = Math.round(player.x);
+  const cy = Math.round(player.y);
+
+  // Generous corner-assist window (0.34 tiles) so turns never feel missed
+  const distToCenter = Math.max(Math.abs(player.x - cx), Math.abs(player.y - cy));
+  const nearCenter = distToCenter <= Math.max(0.34, speed * 2.2);
+
+  // AI picks direction at each tile center (or if stopped against a wall)
+  if (aiMode && (distToCenter <= speed * 1.15 || !player.moving)) {
+    player.nextDir = computeAiDirection();
+    highlightDpad(player.nextDir);
+  }
+
+  const curD = DIRS[player.dir];
+  const nxtD = DIRS[player.nextDir];
+
+  // Immediate 180-degree reverse anytime
+  if (curD.x + nxtD.x === 0 && curD.y + nxtD.y === 0) {
+    player.dir = player.nextDir;
+  } else if (player.nextDir !== player.dir && nearCenter) {
+    const nextC = wrapCol(cx + nxtD.x, cy + nxtD.y);
+    const nextR = cy + nxtD.y;
+    if (!isWall(nextC, nextR, false)) {
+      player.x = cx;
+      player.y = cy;
+      player.dir = player.nextDir;
+    }
+  }
+
+  const d = DIRS[player.dir];
+  const nx = player.x + d.x * speed;
+  const ny = player.y + d.y * speed;
+
+  // Check wall ahead
+  const aheadC = d.x > 0 ? Math.ceil(nx) : d.x < 0 ? Math.floor(nx) : Math.round(nx);
+  const aheadR = d.y > 0 ? Math.ceil(ny) : d.y < 0 ? Math.floor(ny) : Math.round(ny);
+
+  if (!isWall(aheadC, aheadR, false)) {
+    player.x = nx;
+    player.y = ny;
+    if (d.x !== 0) player.y = Math.round(player.y);
+    if (d.y !== 0) player.x = Math.round(player.x);
+    player.mouth += godMode ? 0.36 : 0.28;
+    player.moving = true;
+
+    // God mode rainbow trail
+    if (godMode && tick % 2 === 0) {
+      const hue = (tick * 9) % 360;
+      particles.push({
+        x: (player.x + 0.5) * tileSize,
+        y: (player.y + 0.5) * tileSize,
+        vx: -d.x * 0.6 + (Math.random() - 0.5) * 0.6,
+        vy: -d.y * 0.6 + (Math.random() - 0.5) * 0.6,
+        life: 0.75,
+        color: `hsl(${hue}, 100%, 60%)`,
+        size: 2.5,
+      });
+    }
+  } else {
+    player.x = Math.round(player.x);
+    player.y = Math.round(player.y);
+    player.moving = false;
+  }
+
+  // Warp tunnel
+  if (player.x < -0.5) player.x = COLS - 0.5;
+  if (player.x > COLS - 0.5) player.x = -0.5;
+
+  // Eat pellet at current tile
+  const tc = Math.max(0, Math.min(COLS - 1, Math.round(player.x)));
+  const tr = Math.max(0, Math.min(ROWS - 1, Math.round(player.y)));
+  eatTile(tc, tr);
+
+  // God mode pellet magnet: pull adjacent pellets within 1 tile
+  if (godMode) {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const mc = tc + dc;
+        const mr = tr + dr;
+        if (mr >= 0 && mr < ROWS && mc >= 0 && mc < COLS) {
+          if (grid[mr][mc] === '.' || grid[mr][mc] === 'o') {
+            eatTile(mc, mr);
+            spawnSparks(mc, mr, '#ffea00', 4);
+          }
+        }
+      }
+    }
+  }
+
+  if (pelletsLeft <= 0) {
+    level++;
+    loadMaze();
+    resetPositions();
+    updateHUD();
+    if (window.arcadeAudio) window.arcadeAudio.playScore();
+  }
+}
+
+function getGhostTarget(g) {
+  if (g.name === 'blinky') return { x: player.x, y: player.y };
+  if (g.name === 'pinky') {
+    const d = DIRS[player.dir];
+    return { x: player.x + d.x * 4, y: player.y + d.y * 4 };
+  }
+  if (g.name === 'inky') {
+    const d = DIRS[player.dir];
+    return { x: player.x + d.x * 2 + 3, y: player.y + d.y * 2 - 2 };
+  }
+  const dist = Math.hypot(g.x - player.x, g.y - player.y);
+  return dist > 6 ? { x: player.x, y: player.y } : { x: 1, y: ROWS - 2 };
+}
+
+function stepGhosts() {
+  const baseSpeed = Math.min(0.125, 0.088 + (level - 1) * 0.007);
+  for (const g of ghosts) {
+    if (g.inHouse) {
+      if (g.releaseDelay > 0) {
+        g.releaseDelay--;
+        continue;
+      }
+      if (Math.abs(g.x - 9) > 0.08) {
+        g.x += Math.sign(9 - g.x) * 0.08;
+      } else {
+        g.x = 9;
+        g.y -= 0.08;
+        if (g.y <= 7) {
+          g.y = 7;
+          g.inHouse = false;
+          g.dir = Math.random() < 0.5 ? 'left' : 'right';
+        }
+      }
+      continue;
+    }
+
+    const speed = (frightTimer > 0 || godMode) ? baseSpeed * 0.62 : baseSpeed;
+    const cx = Math.round(g.x);
+    const cy = Math.round(g.y);
+    const atCenter = Math.abs(g.x - cx) < speed * 0.9 && Math.abs(g.y - cy) < speed * 0.9;
+
+    if (atCenter) {
+      g.x = cx;
+      g.y = cy;
+      const opp = OPPOSITE[g.dir];
+      const options = DIR_KEYS.filter(k => k !== opp && !isWall(cx + DIRS[k].x, cy + DIRS[k].y, false));
+      const valid = options.length ? options : DIR_KEYS.filter(k => !isWall(cx + DIRS[k].x, cy + DIRS[k].y, false));
+
+      if (valid.length) {
+        if (frightTimer > 0 || godMode) {
+          // Flee randomly when frightened or in God Mode
+          g.dir = valid[Math.floor(Math.random() * valid.length)];
+        } else {
+          const tgt = getGhostTarget(g);
+          let bestDir = valid[0];
+          let bestDist = Infinity;
+          for (const k of valid) {
+            const nx = cx + DIRS[k].x;
+            const ny = cy + DIRS[k].y;
+            const d2 = (nx - tgt.x) ** 2 + (ny - tgt.y) ** 2;
+            if (d2 < bestDist) {
+              bestDist = d2;
+              bestDir = k;
+            }
+          }
+          g.dir = bestDir;
+        }
+      }
+    }
+
+    const d = DIRS[g.dir];
+    g.x += d.x * speed;
+    g.y += d.y * speed;
+    if (g.x < -0.5) g.x = COLS - 0.5;
+    if (g.x > COLS - 0.5) g.x = -0.5;
+
+    // Collision with player
+    if (Math.hypot(g.x - player.x, g.y - player.y) < (godMode ? 0.85 : 0.68)) {
+      if (frightTimer > 0 || godMode) {
+        ghostCombo++;
+        const pts = godMode ? 400 : 200 * (2 ** (ghostCombo - 1));
+        score += pts;
+        popups.push({
+          x: (g.x + 0.5) * tileSize,
+          y: (g.y + 0.5) * tileSize,
+          text: godMode ? `ZAP +${pts}` : `+${pts}`,
+          life: 1,
+        });
+        spawnSparks(g.x, g.y, godMode ? '#ffea00' : '#00e5ff', 16);
+        g.x = 9; g.y = 9; g.inHouse = true; g.releaseDelay = 120;
+        updateHUD();
+        if (window.arcadeAudio) window.arcadeAudio.playScore();
+      } else {
+        lives--;
+        spawnSparks(player.x, player.y, '#ffea00', 18);
+        updateHUD();
+        if (window.arcadeAudio) window.arcadeAudio.playDeath();
+        if (lives <= 0) {
+          running = false;
+          overTitle.textContent = 'GAME OVER';
+          overMsg.textContent = `Score ${score} on Level ${level}. Best ${best}.`;
+          overScreen.classList.remove('hidden');
+        } else {
+          resetPositions();
+        }
+        return;
+      }
+    }
+  }
+}
+
+function update() {
+  tick++;
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.94; p.vy *= 0.94;
+    p.life -= 0.04;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = popups.length - 1; i >= 0; i--) {
+    popups[i].y -= 0.7;
+    popups[i].life -= 0.024;
+    if (popups[i].life <= 0) popups.splice(i, 1);
+  }
+  if (!running) return;
+  if (freezeTimer > 0) { freezeTimer--; return; }
+  if (frightTimer > 0) frightTimer--;
+  stepPlayer();
+  stepGhosts();
+}
+
+function draw() {
+  ctx.fillStyle = isLight ? '#f8fafc' : '#05060f';
+  ctx.fillRect(0, 0, boardW, boardH);
+
+  // Maze walls & pellets
+  const wallStroke = godMode
+    ? `hsl(${(tick * 3) % 360}, 95%, ${isLight ? 42 : 62}%)`
+    : (isLight ? '#0284c7' : '#00e5ff');
+  const wallFill = isLight ? 'rgba(2, 132, 199, 0.14)' : 'rgba(0, 229, 255, 0.12)';
+  const pelletColor = isLight ? '#d97706' : '#fef08a';
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const ch = grid[r][c];
+      const x = c * tileSize;
+      const y = r * tileSize;
+      if (ch === '#') {
+        ctx.fillStyle = wallFill;
+        ctx.strokeStyle = wallStroke;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(x + 2, y + 2, tileSize - 4, tileSize - 4, 4);
+        ctx.fill();
+        ctx.stroke();
+      } else if (ch === '-') {
+        ctx.fillStyle = '#ff007f';
+        ctx.fillRect(x, y + tileSize * 0.42, tileSize, tileSize * 0.16);
+      } else if (ch === '.') {
+        ctx.fillStyle = pelletColor;
+        ctx.beginPath();
+        ctx.arc(x + tileSize / 2, y + tileSize / 2, Math.max(2, tileSize * 0.12), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ch === 'o') {
+        const pulse = 0.24 + Math.sin(tick * 0.16) * 0.07;
+        ctx.fillStyle = '#ff007f';
+        ctx.shadowColor = '#ff007f';
+        ctx.shadowBlur = isLight ? 0 : 12;
+        ctx.beginPath();
+        ctx.arc(x + tileSize / 2, y + tileSize / 2, tileSize * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+  }
+
+  // Player
+  const px = (player.x + 0.5) * tileSize;
+  const py = (player.y + 0.5) * tileSize;
+
+  // God mode protective halo
+  if (godMode) {
+    ctx.save();
+    ctx.strokeStyle = `hsla(${(tick * 6) % 360}, 100%, 60%, 0.7)`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, py, tileSize * (0.68 + Math.sin(tick * 0.2) * 0.08), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const rot = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[player.dir];
+  const mouthAngle = 0.12 + Math.abs(Math.sin(player.mouth)) * 0.52;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(rot);
+  ctx.fillStyle = godMode ? '#fff59d' : (isLight ? '#eab308' : '#ffea00');
+  ctx.shadowColor = godMode ? '#00e5ff' : '#ffea00';
+  ctx.shadowBlur = isLight ? 0 : (godMode ? 18 : 12);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, tileSize * 0.44, mouthAngle, Math.PI * 2 - mouthAngle);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Ghosts
+  for (const g of ghosts) {
+    const gx = (g.x + 0.5) * tileSize;
+    const gy = (g.y + 0.5) * tileSize;
+    const rad = tileSize * 0.43;
+    let bodyColor = g.color;
+    if (frightTimer > 0) {
+      const flash = frightTimer < 110 && Math.floor(tick / 8) % 2 === 0;
+      bodyColor = flash ? '#ffffff' : '#2563eb';
+    } else if (godMode) {
+      bodyColor = '#6366f1';
+    }
+    ctx.save();
+    ctx.translate(gx, gy);
+    ctx.fillStyle = bodyColor;
+    ctx.shadowColor = bodyColor;
+    ctx.shadowBlur = isLight ? 0 : 10;
+    ctx.beginPath();
+    ctx.arc(0, -rad * 0.1, rad, Math.PI, 0, false);
+    ctx.lineTo(rad, rad * 0.85);
+    ctx.lineTo(rad * 0.45, rad * 0.5);
+    ctx.lineTo(0, rad * 0.85);
+    ctx.lineTo(-rad * 0.45, rad * 0.5);
+    ctx.lineTo(-rad, rad * 0.85);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Eyes
+    const d = DIRS[g.dir];
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-rad * 0.34, -rad * 0.15, rad * 0.22, 0, Math.PI * 2);
+    ctx.arc(rad * 0.34, -rad * 0.15, rad * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-rad * 0.34 + d.x * 2, -rad * 0.15 + d.y * 2, rad * 0.11, 0, Math.PI * 2);
+    ctx.arc(rad * 0.34 + d.x * 2, -rad * 0.15 + d.y * 2, rad * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Sparks & score popups
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (const pop of popups) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pop.life);
+    ctx.fillStyle = godMode ? '#ffea00' : '#00e5ff';
+    ctx.font = 'bold 12px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.restore();
+  }
+
+  // Subtle canvas badges for recorded social clips (shows active mode + watermark)
+  if (running) {
+    if (freezeTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = '#ffea00';
+      ctx.font = 'bold 13px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('READY!', boardW / 2, 11.6 * tileSize);
+      ctx.restore();
+    }
+    const modeTags = [];
+    if (aiMode) modeTags.push('AI AUTO-PLAY');
+    if (godMode) modeTags.push('GOD MODE');
+    if (modeTags.length) {
+      ctx.save();
+      ctx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.72)' : 'rgba(5, 6, 15, 0.74)';
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      const label = modeTags.join(' · ');
+      const tw = ctx.measureText(label).width + 14;
+      ctx.beginPath();
+      ctx.roundRect(boardW - tw - 6, 6, tw, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = godMode ? '#ffea00' : '#00e5ff';
+      ctx.textAlign = 'right';
+      ctx.fillText(label, boardW - 13, 18);
+      ctx.restore();
+    }
+  }
+}
+
+let lastTime = performance.now();
+let acc = 0;
+const STEP = 1000 / 60;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(50, now - lastTime);
+  lastTime = now;
+  acc += dt;
+  while (acc >= STEP) {
+    acc -= STEP;
+    update();
+  }
+  draw();
+}
+
+function highlightDpad(dir) {
+  dpadButtons.forEach(btn => {
+    btn.classList.toggle('queued', btn.dataset.dir === dir);
+  });
+}
+
+function setDir(d, fromUser = true) {
+  if (!DIRS[d]) return;
+  if (fromUser && aiMode) {
+    // Manual steering immediately takes over from AI
+    setAiMode(false);
+  }
+  if (!running && startScreen.classList.contains('hidden') === false) {
+    startGame();
+  }
+  // Cancel initial freeze immediately on first directional input so button feels instant
+  if (freezeTimer > 0) freezeTimer = 0;
+  player.nextDir = d;
+  highlightDpad(d);
+}
+
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  if (!running && (k === 'enter' || k === ' ')) {
+    startGame();
+    return;
+  }
+  if (k === 'arrowup' || k === 'w') setDir('up', true);
+  else if (k === 'arrowdown' || k === 's') setDir('down', true);
+  else if (k === 'arrowleft' || k === 'a') setDir('left', true);
+  else if (k === 'arrowright' || k === 'd') setDir('right', true);
+});
+
+dpadButtons.forEach(btn => {
+  const trigger = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    btn.classList.add('pressed');
+    setDir(btn.dataset.dir, true);
+  };
+  const release = () => btn.classList.remove('pressed');
+
+  btn.addEventListener('pointerdown', trigger);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('click', e => {
+    // Fallback for synthetic/keyboard clicks where pointerdown wasn't dispatched
+    e.preventDefault();
+    setDir(btn.dataset.dir, true);
+  });
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+aiToggleBtn.addEventListener('click', () => setAiMode(!aiMode, true));
+godToggleBtn.addEventListener('click', () => setGodMode(!godMode, true));
+
+let tx = 0, ty = 0;
+canvas.addEventListener('touchstart', e => {
+  if (!e.touches.length) return;
+  tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+}, { passive: true });
+canvas.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+canvas.addEventListener('touchend', e => {
+  if (!e.changedTouches.length) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  const dy = e.changedTouches[0].clientY - ty;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 'right' : 'left', true);
+  else setDir(dy > 0 ? 'down' : 'up', true);
+}, { passive: true });
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  startGame();
+});
+document.getElementById('start-ai-btn').addEventListener('click', () => {
+  setAiMode(true, false);
+  startGame();
+});
+document.getElementById('retry-btn').addEventListener('click', startGame);
+
+loadMaze();
+resetPositions();
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

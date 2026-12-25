@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Mines</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; height: 100dvh; background: #04040a;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; font-family: 'Orbitron', sans-serif;
+    user-select: none; touch-action: manipulation; color: #f8fafc;
+  }
+  #wrap {
+    position: relative;
+    width: min(100vw, 580px);
+    height: min(100dvh, 720px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    padding: 10px 10px 12px;
+    background: radial-gradient(circle at 50% 35%, #120d26 0%, #050510 78%);
+    overflow: hidden;
+  }
+  #wrap::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.2) 50%);
+    background-size: 100% 4px; pointer-events: none; z-index: 30; opacity: 0.4;
+  }
+  #wrap.wrap-light {
+    background: radial-gradient(circle at 50% 35%, #f1f5f9 0%, #ffffff 78%);
+    color: #0f172a;
+  }
+  #wrap.wrap-light::after { opacity: 0.06; }
+
+  .top-bar {
+    width: 100%; max-width: 500px;
+    display: flex; flex-direction: column; gap: 8px; z-index: 10;
+  }
+  .row-between {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .diff-tabs {
+    display: flex; gap: 4px; background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 10px; padding: 3px;
+  }
+  .wrap-light .diff-tabs { background: #e2e8f0; border-color: rgba(15,23,42,0.12); }
+  .diff-btn {
+    border: none; background: transparent; color: #94a3b8;
+    font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 700;
+    padding: 6px 10px; border-radius: 7px; cursor: pointer; letter-spacing: 0.06em;
+  }
+  .diff-btn.active { background: #a855f7; color: #ffffff; box-shadow: 0 0 12px rgba(168, 85, 247, 0.45); }
+  .wrap-light .diff-btn { color: #475569; }
+  .wrap-light .diff-btn.active { background: #7c3aed; color: #ffffff; box-shadow: none; }
+
+  .hud-pill {
+    background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 9px; padding: 6px 11px;
+    font-size: 11px; font-weight: 700; color: #94a3b8;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hud-pill span { color: #ff007f; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .hud-pill.time span { color: #00e5ff; }
+  .wrap-light .hud-pill { background: #f8fafc; border-color: rgba(15,23,42,0.14); color: #64748b; }
+  .wrap-light .hud-pill span { color: #db2777; }
+  .wrap-light .hud-pill.time span { color: #0284c7; }
+
+  .action-btn {
+    background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(0, 229, 255, 0.35);
+    color: #00e5ff; border-radius: 9px; padding: 7px 12px;
+    font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.08em; cursor: pointer; transition: all 0.16s;
+  }
+  .action-btn.flag-on {
+    background: rgba(255, 0, 127, 0.24); border-color: #ff007f; color: #ff007f;
+    box-shadow: 0 0 14px rgba(255, 0, 127, 0.35);
+  }
+  .wrap-light .action-btn { background: #f8fafc; border-color: #0284c7; color: #0284c7; }
+  .wrap-light .action-btn.flag-on { background: #db2777; border-color: #db2777; color: #ffffff; box-shadow: none; }
+
+  .board-wrap {
+    flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
+    min-height: 0; padding: 6px 0; z-index: 5;
+  }
+  .board {
+    display: grid; gap: 3px; padding: 8px;
+    border-radius: 14px; background: rgba(10, 14, 28, 0.92);
+    border: 1.5px solid rgba(168, 85, 247, 0.35);
+    box-shadow: 0 0 36px rgba(168, 85, 247, 0.14);
+  }
+  .wrap-light .board {
+    background: #e2e8f0; border-color: rgba(15, 23, 42, 0.16);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  .cell {
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    cursor: pointer; transition: background 0.12s, transform 0.08s;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    touch-action: manipulation; -webkit-user-select: none;
+  }
+  .cell:hover:not(.open) { background: rgba(51, 65, 85, 0.95); border-color: rgba(0, 229, 255, 0.55); }
+  .cell:active:not(.open) { transform: scale(0.94); }
+  .cell.open {
+    background: rgba(7, 10, 20, 0.85);
+    border-color: rgba(255, 255, 255, 0.05);
+    box-shadow: none; cursor: default;
+  }
+  .cell.flagged {
+    background: rgba(255, 0, 127, 0.18);
+    border-color: #ff007f; color: #ff007f;
+  }
+  .cell.mine {
+    background: rgba(255, 0, 68, 0.28);
+    border-color: #ff0044; color: #ffffff;
+  }
+  .cell.boom {
+    background: #ff0044; border-color: #ffffff;
+    box-shadow: 0 0 16px #ff0044;
+  }
+  .cell.god-radar:not(.open):not(.flagged) {
+    position: relative;
+    border-color: rgba(255, 234, 0, 0.42);
+    box-shadow: inset 0 0 8px rgba(255, 234, 0, 0.22);
+  }
+  .cell.god-radar:not(.open):not(.flagged)::after {
+    content: "";
+    width: 4px; height: 4px; border-radius: 50%;
+    background: rgba(255, 234, 0, 0.65);
+    box-shadow: 0 0 6px rgba(255, 234, 0, 0.75);
+  }
+  .cell.god-disarm {
+    background: rgba(255, 234, 0, 0.26) !important;
+    border-color: #ffea00 !important;
+    color: #ffea00 !important;
+    box-shadow: 0 0 14px rgba(255, 234, 0, 0.45);
+  }
+  .mode-badge-bar {
+    display: none; justify-content: center; align-items: center; gap: 6px;
+  }
+  .mode-badge-bar.show { display: flex; }
+  .mode-badge {
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(5, 6, 18, 0.8);
+    border: 1px solid rgba(0, 229, 255, 0.55);
+    color: #00e5ff; font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
+  }
+  .mode-badge.god { border-color: rgba(255, 234, 0, 0.72); color: #ffea00; }
+  .wrap-light .mode-badge { background: rgba(15, 23, 42, 0.85); }
+
+  .wrap-light .cell { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 1px 2px rgba(15,23,42,0.06); }
+  .wrap-light .cell:hover:not(.open) { background: #f1f5f9; border-color: #0284c7; }
+  .wrap-light .cell.open { background: #f1f5f9; border-color: #e2e8f0; box-shadow: none; }
+  .wrap-light .cell.flagged { background: #fce7f3; border-color: #db2777; color: #db2777; }
+  .wrap-light .cell.mine { background: #fee2e2; border-color: #dc2626; color: #dc2626; }
+  .wrap-light .cell.boom { background: #dc2626; color: #ffffff; }
+
+  .n1 { color: #00e5ff; } .n2 { color: #39ff14; } .n3 { color: #ff007f; }
+  .n4 { color: #a855f7; } .n5 { color: #ff9100; } .n6 { color: #2dd4bf; }
+  .n7 { color: #f43f5e; } .n8 { color: #e2e8f0; }
+  .wrap-light .n1 { color: #0284c7; } .wrap-light .n2 { color: #15803d; } .wrap-light .n3 { color: #dc2626; }
+  .wrap-light .n4 { color: #7c3aed; } .wrap-light .n5 { color: #c2410c; } .wrap-light .n6 { color: #0f766e; }
+  .wrap-light .n7 { color: #be123c; } .wrap-light .n8 { color: #334155; }
+
+  .footer-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: #64748b; text-align: center; z-index: 10;
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(5, 5, 16, 0.88); backdrop-filter: blur(8px);
+    z-index: 25; transition: opacity 0.22s; padding: 24px; text-align: center;
+  }
+  .wrap-light .overlay { background: rgba(248, 250, 252, 0.92); color: #0f172a; }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h1 {
+    font-size: clamp(26px, 8vw, 42px); font-weight: 900; letter-spacing: 3px;
+    background: linear-gradient(135deg, #a855f7, #00e5ff);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .overlay p { color: #94a3b8; font-size: 13px; margin-bottom: 18px; max-width: 340px; line-height: 1.6; }
+  .wrap-light .overlay p { color: #475569; }
+  .btn {
+    padding: 13px 30px; background: rgba(168, 85, 247, 0.16);
+    border: 2px solid #a855f7; color: #c084fc;
+    font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; border-radius: 10px; cursor: pointer;
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.3); transition: all 0.18s;
+  }
+  .btn:hover { background: #a855f7; color: #ffffff; transform: translateY(-1px); }
+  .wrap-light .btn { background: #7c3aed; border-color: #7c3aed; color: #ffffff; box-shadow: none; }
+</style>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div id="wrap">
+  <div class="top-bar">
+    <div class="row-between">
+      <div class="diff-tabs">
+        <button class="diff-btn active" data-diff="easy">9×9</button>
+        <button class="diff-btn" data-diff="medium">12×12</button>
+        <button class="diff-btn" data-diff="expert">16×16</button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="action-btn" id="flag-toggle">SWEEP</button>
+        <button class="action-btn" id="reset-btn">NEW</button>
+      </div>
+    </div>
+    <div class="row-between">
+      <div class="hud-pill">MINES <span id="mines-left">10</span></div>
+      <div class="hud-pill time">TIME <span id="timer">000</span></div>
+      <div class="hud-pill time">BEST <span id="best-time">--</span></div>
+    </div>
+    <div class="mode-badge-bar" id="mode-badge-bar">
+      <span class="mode-badge" id="mode-badge"></span>
+    </div>
+  </div>
+
+  <div class="board-wrap" id="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="footer-hint">LEFT CLICK SWEEP · RIGHT CLICK OR FLAG BUTTON TO MARK · CLICK NUMBER TO CHORD</div>
+
+  <div class="overlay" id="start-screen">
+    <h1>NEON MINES</h1>
+    <p>Deduce every hidden cyber mine from glowing neighbor counts. Your first tap is always safe.</p>
+    <div class="instructions">
+      <div>Click / Tap to Sweep · Right-Click or <kbd>F</kbd> to Flag</div>
+      <div class="mobile-hint">Mobile: Toggle FLAG mode above to mark mines cleanly</div>
+    </div>
+    <button class="btn" id="start-btn">START SWEEP</button>
+  </div>
+
+  <div class="overlay hidden" id="end-screen">
+    <h1 id="end-title">SECTOR CLEARED</h1>
+    <p id="end-msg"></p>
+    <button class="btn" id="retry-btn">NEW SECTOR</button>
+  </div>
+</div>
+
+<script src="audio.js"></script>
+<script>
+const CONFIGS = {
+  easy:   { size: 9,  mines: 10 },
+  medium: { size: 12, mines: 22 },
+  expert: { size: 16, mines: 40 },
+};
+
+const wrap = document.getElementById('wrap');
+const boardWrap = document.getElementById('board-wrap');
+const boardEl = document.getElementById('board');
+const minesLeftEl = document.getElementById('mines-left');
+const timerEl = document.getElementById('timer');
+const bestTimeEl = document.getElementById('best-time');
+const flagToggle = document.getElementById('flag-toggle');
+const startScreen = document.getElementById('start-screen');
+const endScreen = document.getElementById('end-screen');
+const endTitle = document.getElementById('end-title');
+const endMsg = document.getElementById('end-msg');
+const modeBadgeBar = document.getElementById('mode-badge-bar');
+const modeBadge = document.getElementById('mode-badge');
+
+let aiMode = false;
+let godMode = false;
+let aiTimer = null;
+
+function notifyParentMode() {
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'arcade-mode-state', ai: aiMode, god: godMode }, '*');
+    }
+  } catch (e) {}
+}
+
+function updateRadar() {
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = cells[r] && cells[r][c];
+      if (!cell) continue;
+      cell.el.classList.toggle('god-radar', godMode && !firstClick && cell.mine && !cell.open && !cell.flagged);
+    }
+  }
+}
+
+function updateModeBadge() {
+  const tags = [];
+  if (aiMode) tags.push('AI AUTO-PLAY');
+  if (godMode) tags.push('GOD MODE · RADAR');
+  modeBadge.textContent = tags.join(' · ');
+  modeBadge.classList.toggle('god', godMode);
+  modeBadgeBar.classList.toggle('show', tags.length > 0);
+  updateRadar();
+}
+
+function stopAiLoop() {
+  if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+}
+
+function startAiLoop() {
+  stopAiLoop();
+  aiTimer = setInterval(() => {
+    if (!aiMode) { stopAiLoop(); return; }
+    if (gameOver) return;
+    if (!startScreen.classList.contains('hidden')) startScreen.classList.add('hidden');
+    stepAi();
+  }, 220);
+}
+
+function setAiMode(enabled, autoStart = false) {
+  aiMode = !!enabled;
+  if (aiMode) {
+    if (autoStart) {
+      startScreen.classList.add('hidden');
+      if (gameOver) initGame(diff);
+    }
+    startAiLoop();
+  } else {
+    stopAiLoop();
+  }
+  updateModeBadge();
+  notifyParentMode();
+}
+
+function setGodMode(enabled, autoStart = false) {
+  godMode = !!enabled;
+  if (godMode && autoStart) {
+    startScreen.classList.add('hidden');
+    if (gameOver) initGame(diff);
+  }
+  updateModeBadge();
+  notifyParentMode();
+}
+
+function applyTheme(light) {
+  wrap.classList.toggle('wrap-light', !!light);
+}
+try {
+  if (window.parent && window.parent.document.documentElement.classList.contains('light')) applyTheme(true);
+} catch (e) {}
+window.addEventListener('message', e => {
+  if (!e.data) return;
+  if (e.data.type === 'theme') applyTheme(e.data.theme === 'light');
+  if (e.data.type === 'arcade-set-ai') setAiMode(!!e.data.enabled, true);
+  if (e.data.type === 'arcade-set-god') setGodMode(!!e.data.enabled, true);
+});
+try {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'arcade-capabilities', ai: true, god: true }, '*');
+  }
+} catch (e) {}
+
+let diff = 'easy';
+let size = 9;
+let mineTotal = 10;
+let cells = [];
+let firstClick = true;
+let flagMode = false;
+let gameOver = false;
+let elapsed = 0;
+let timerInterval = null;
+let revealedCount = 0;
+let flagsPlaced = 0;
+
+function bestKey(d) { return `neonmines_best_${d}_v1`; }
+function updateBestDisplay() {
+  const b = localStorage.getItem(bestKey(diff));
+  bestTimeEl.textContent = b ? `${b}s` : '--';
+}
+
+function sizeBoard() {
+  const availW = boardWrap.clientWidth - 24;
+  const availH = boardWrap.clientHeight - 24;
+  const side = Math.max(220, Math.min(availW, availH, 480));
+  const cellPx = Math.floor((side - 16 - (size - 1) * 3) / size);
+  boardEl.style.gridTemplateColumns = `repeat(${size}, ${cellPx}px)`;
+  boardEl.style.gridTemplateRows = `repeat(${size}, ${cellPx}px)`;
+  const fs = Math.max(11, Math.floor(cellPx * 0.5));
+  boardEl.style.fontSize = `${fs}px`;
+}
+window.addEventListener('resize', sizeBoard);
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function startTimer() {
+  stopTimer();
+  timerInterval = setInterval(() => {
+    elapsed = Math.min(999, elapsed + 1);
+    timerEl.textContent = String(elapsed).padStart(3, '0');
+  }, 1000);
+}
+
+function neighbors(r, c) {
+  const out = [];
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < size && nc >= 0 && nc < size) out.push([nr, nc]);
+    }
+  }
+  return out;
+}
+
+function placeMines(safeR, safeC) {
+  const forbidden = new Set([`${safeR},${safeC}`]);
+  neighbors(safeR, safeC).forEach(([nr, nc]) => forbidden.add(`${nr},${nc}`));
+
+  const pool = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (!forbidden.has(`${r},${c}`)) pool.push([r, c]);
+    }
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  for (let i = 0; i < Math.min(mineTotal, pool.length); i++) {
+    const [r, c] = pool[i];
+    cells[r][c].mine = true;
+  }
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (cells[r][c].mine) continue;
+      cells[r][c].adj = neighbors(r, c).filter(([nr, nc]) => cells[nr][nc].mine).length;
+    }
+  }
+  updateRadar();
+}
+
+function initGame(newDiff = diff) {
+  diff = newDiff;
+  size = CONFIGS[diff].size;
+  mineTotal = CONFIGS[diff].mines;
+  firstClick = true;
+  gameOver = false;
+  elapsed = 0;
+  revealedCount = 0;
+  flagsPlaced = 0;
+  stopTimer();
+  timerEl.textContent = '000';
+  minesLeftEl.textContent = mineTotal;
+  updateBestDisplay();
+  endScreen.classList.add('hidden');
+
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === diff));
+
+  cells = [];
+  boardEl.innerHTML = '';
+  sizeBoard();
+
+  for (let r = 0; r < size; r++) {
+    const row = [];
+    for (let c = 0; c < size; c++) {
+      const el = document.createElement('button');
+      el.className = 'cell';
+      el.type = 'button';
+      let longPressTimer = null;
+      let longPressed = false;
+      el.addEventListener('touchstart', () => {
+        longPressed = false;
+        longPressTimer = setTimeout(() => {
+          longPressed = true;
+          toggleFlag(r, c);
+        }, 380);
+      }, { passive: true });
+      el.addEventListener('touchend', () => {
+        clearTimeout(longPressTimer);
+      }, { passive: true });
+      el.addEventListener('touchmove', () => {
+        clearTimeout(longPressTimer);
+      }, { passive: true });
+      el.addEventListener('click', () => {
+        if (longPressed) { longPressed = false; return; }
+        if (aiMode) setAiMode(false);
+        handleCellClick(r, c);
+      });
+      el.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        if (aiMode) setAiMode(false);
+        toggleFlag(r, c);
+      });
+      boardEl.appendChild(el);
+      row.push({ r, c, mine: false, adj: 0, open: false, flagged: false, el });
+    }
+    cells.push(row);
+  }
+}
+
+function toggleFlag(r, c) {
+  if (gameOver) return;
+  const cell = cells[r][c];
+  if (cell.open) return;
+  cell.flagged = !cell.flagged;
+  cell.el.classList.toggle('flagged', cell.flagged);
+  cell.el.textContent = cell.flagged ? '⚑' : '';
+  flagsPlaced += cell.flagged ? 1 : -1;
+  minesLeftEl.textContent = mineTotal - flagsPlaced;
+  if (window.arcadeAudio) window.arcadeAudio.playTone(cell.flagged ? 520 : 340, 'triangle', 0.05, 0.06, 0);
+}
+
+function revealCell(r, c) {
+  const cell = cells[r][c];
+  if (cell.open || cell.flagged) return;
+
+  if (cell.mine) {
+    if (godMode) {
+      cell.flagged = true;
+      cell.el.classList.remove('god-radar');
+      cell.el.classList.add('flagged', 'god-disarm');
+      cell.el.textContent = '⚑';
+      flagsPlaced++;
+      minesLeftEl.textContent = mineTotal - flagsPlaced;
+      if (window.arcadeAudio) window.arcadeAudio.playTone(720, 'sine', 0.08, 0.08, 80);
+      return;
+    }
+    cell.open = true;
+    cell.el.classList.add('open', 'boom');
+    cell.el.textContent = '✦';
+    finishGame(false);
+    return;
+  }
+
+  cell.open = true;
+  cell.el.classList.add('open');
+
+  revealedCount++;
+  if (cell.adj > 0) {
+    cell.el.textContent = cell.adj;
+    cell.el.classList.add(`n${cell.adj}`);
+  } else {
+    // Flood-fill queue
+    const queue = [[r, c]];
+    while (queue.length) {
+      const [cr, cc] = queue.shift();
+      for (const [nr, nc] of neighbors(cr, cc)) {
+        const nb = cells[nr][nc];
+        if (!nb.open && !nb.flagged && !nb.mine) {
+          nb.open = true;
+          nb.el.classList.add('open');
+          revealedCount++;
+          if (nb.adj > 0) {
+            nb.el.textContent = nb.adj;
+            nb.el.classList.add(`n${nb.adj}`);
+          } else {
+            queue.push([nr, nc]);
+          }
+        }
+      }
+    }
+  }
+
+  if (revealedCount >= size * size - mineTotal) {
+    finishGame(true);
+  }
+}
+
+function handleCellClick(r, c) {
+  if (gameOver) return;
+  const cell = cells[r][c];
+
+  // Chording on already-opened numbered cell
+  if (cell.open && cell.adj > 0) {
+    const nbs = neighbors(r, c);
+    const adjFlags = nbs.filter(([nr, nc]) => cells[nr][nc].flagged).length;
+    if (adjFlags === cell.adj) {
+      nbs.forEach(([nr, nc]) => {
+        if (!cells[nr][nc].open && !cells[nr][nc].flagged) revealCell(nr, nc);
+      });
+      if (window.arcadeAudio) window.arcadeAudio.playTone(480, 'sine', 0.06, 0.06, 60);
+    }
+    return;
+  }
+
+  if (flagMode) {
+    toggleFlag(r, c);
+    return;
+  }
+  if (cell.flagged) return;
+
+  if (firstClick) {
+    firstClick = false;
+    placeMines(r, c);
+    startTimer();
+  }
+
+  revealCell(r, c);
+  if (!gameOver && window.arcadeAudio) {
+    window.arcadeAudio.playTone(380, 'sine', 0.05, 0.05, 40);
+  }
+}
+
+function finishGame(won) {
+  gameOver = true;
+  stopTimer();
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = cells[r][c];
+      if (cell.mine && !cell.open) {
+        if (won) {
+          cell.el.classList.add('flagged');
+          cell.el.textContent = '⚑';
+        } else {
+          cell.el.classList.add('open', 'mine');
+          cell.el.textContent = '✦';
+        }
+      }
+    }
+  }
+
+  if (won) {
+    minesLeftEl.textContent = '0';
+    const prevBest = localStorage.getItem(bestKey(diff));
+    if (!prevBest || elapsed < Number(prevBest)) {
+      localStorage.setItem(bestKey(diff), String(elapsed));
+      updateBestDisplay();
+    }
+    endTitle.textContent = 'SECTOR CLEARED';
+    endMsg.textContent = `All ${mineTotal} mines neutralized in ${elapsed} seconds.`;
+    if (window.arcadeAudio) window.arcadeAudio.playScore();
+  } else {
+    endTitle.textContent = 'MINE DETONATED';
+    endMsg.textContent = `Grid compromised after ${elapsed} seconds. Try another sweep.`;
+    if (window.arcadeAudio) window.arcadeAudio.playDeath();
+  }
+
+  setTimeout(() => endScreen.classList.remove('hidden'), won ? 360 : 520);
+}
+
+// ── CONSTRAINT-SATISFACTION MINESWEEPER AI SOLVER ────────────────────
+function stepAi() {
+  if (gameOver) return;
+  if (firstClick) {
+    const mid = Math.floor(size / 2);
+    handleCellClick(mid, mid);
+    return;
+  }
+
+  const frontier = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = cells[r][c];
+      if (!cell.open || cell.adj === 0) continue;
+      const nbs = neighbors(r, c);
+      const unopened = [];
+      let flagged = 0;
+      for (const [nr, nc] of nbs) {
+        if (cells[nr][nc].flagged) flagged++;
+        else if (!cells[nr][nc].open) unopened.push([nr, nc]);
+      }
+      if (unopened.length === 0) continue;
+      // Rule 1: obvious mines
+      if (flagged + unopened.length === cell.adj) {
+        toggleFlag(unopened[0][0], unopened[0][1]);
+        return;
+      }
+      // Rule 2: guaranteed safe neighbors
+      if (flagged === cell.adj) {
+        revealCell(unopened[0][0], unopened[0][1]);
+        if (!gameOver && window.arcadeAudio) window.arcadeAudio.playTone(420, 'sine', 0.045, 0.05, 40);
+        return;
+      }
+      frontier.push({
+        rem: cell.adj - flagged,
+        unopened,
+        keys: new Set(unopened.map(([nr, nc]) => `${nr},${nc}`))
+      });
+    }
+  }
+
+  // Rule 3: subset constraint deduction between frontier cells
+  for (let i = 0; i < frontier.length; i++) {
+    const a = frontier[i];
+    for (let j = 0; j < frontier.length; j++) {
+      if (i === j) continue;
+      const b = frontier[j];
+      if (a.unopened.length >= b.unopened.length) continue;
+      let isSubset = true;
+      for (const k of a.keys) {
+        if (!b.keys.has(k)) { isSubset = false; break; }
+      }
+      if (!isSubset) continue;
+      const diff = b.unopened.filter(([nr, nc]) => !a.keys.has(`${nr},${nc}`));
+      const remDiff = b.rem - a.rem;
+      if (remDiff === 0 && diff.length > 0) {
+        revealCell(diff[0][0], diff[0][1]);
+        return;
+      }
+      if (remDiff === diff.length && diff.length > 0) {
+        toggleFlag(diff[0][0], diff[0][1]);
+        return;
+      }
+    }
+  }
+
+  // Rule 4: lowest-risk cell fallback
+  const riskMap = new Map();
+  let totalUnopened = 0;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (!cells[r][c].open && !cells[r][c].flagged) totalUnopened++;
+    }
+  }
+  const baseRisk = Math.max(0.01, (mineTotal - flagsPlaced) / Math.max(1, totalUnopened));
+  for (const f of frontier) {
+    const p = f.rem / f.unopened.length;
+    for (const [nr, nc] of f.unopened) {
+      const k = `${nr},${nc}`;
+      riskMap.set(k, Math.max(riskMap.get(k) || 0, p));
+    }
+  }
+
+  let bestCell = null;
+  let bestRisk = Infinity;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = cells[r][c];
+      if (cell.open || cell.flagged) continue;
+      const k = `${r},${c}`;
+      const risk = riskMap.has(k) ? riskMap.get(k) : baseRisk;
+      if (risk < bestRisk) {
+        bestRisk = risk;
+        bestCell = [r, c];
+      }
+    }
+  }
+  if (bestCell) {
+    revealCell(bestCell[0], bestCell[1]);
+  }
+}
+
+function setFlagMode(on) {
+  flagMode = on;
+  flagToggle.classList.toggle('flag-on', flagMode);
+  flagToggle.textContent = flagMode ? 'FLAG ON' : 'SWEEP';
+}
+
+flagToggle.addEventListener('click', () => setFlagMode(!flagMode));
+document.getElementById('reset-btn').addEventListener('click', () => initGame(diff));
+document.getElementById('start-btn').addEventListener('click', () => startScreen.classList.add('hidden'));
+document.getElementById('retry-btn').addEventListener('click', () => initGame(diff));
+document.querySelectorAll('.diff-btn').forEach(b => {
+  b.addEventListener('click', () => initGame(b.dataset.diff));
+});
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'f') setFlagMode(!flagMode);
+  if (e.key.toLowerCase() === 'r') initGame(diff);
+});
+
+initGame('easy');
+</script>
+</body>
+</html>
