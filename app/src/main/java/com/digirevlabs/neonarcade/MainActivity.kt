@@ -2,10 +2,14 @@ package com.digirevlabs.neonarcade
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -211,31 +215,56 @@ private fun GamePlayerScreen(game: ArcadeGame, onBack: () -> Unit) {
         }
 
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             factory = { context ->
+                val assetLoader = WebViewAssetLoader.Builder()
+                    .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+                    .build()
+
                 WebView(context).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
                     setBackgroundColor(android.graphics.Color.parseColor("#0B0E14"))
+                    webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
+                        override fun shouldInterceptRequest(
+                            view: WebView?,
+                            request: WebResourceRequest?
+                        ): WebResourceResponse? {
+                            val uri = request?.url ?: return null
+                            if (uri.host == WebViewAssetLoader.DEFAULT_DOMAIN) {
+                                return assetLoader.shouldInterceptRequest(uri)
+                            }
+                            // Block any external requests (e.g. Google Fonts) cleanly offline
+                            return WebResourceResponse("text/plain", "utf-8", null)
+                        }
+
                         override fun shouldOverrideUrlLoading(
                             view: WebView?,
                             request: WebResourceRequest?
                         ): Boolean {
                             val url = request?.url?.toString() ?: return true
-                            return !url.startsWith("file:///android_asset/games/")
+                            return !url.startsWith("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/games/")
                         }
                     }
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    settings.allowFileAccess = true
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
+                    settings.allowFileAccess = false
                     settings.allowContentAccess = false
-                    @Suppress("DEPRECATION")
-                    settings.allowFileAccessFromFileURLs = false
-                    @Suppress("DEPRECATION")
-                    settings.allowUniversalAccessFromFileURLs = false
                     settings.cacheMode = WebSettings.LOAD_NO_CACHE
                     settings.mediaPlaybackRequiresUserGesture = false
-                    loadUrl("file:///android_asset/games/${game.slug}.html")
+                    loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/games/${game.slug}.html")
                 }
+            },
+            onRelease = { webView ->
+                webView.stopLoading()
+                webView.destroy()
             }
         )
     }
