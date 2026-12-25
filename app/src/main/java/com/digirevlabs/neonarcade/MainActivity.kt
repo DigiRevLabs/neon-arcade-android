@@ -2,8 +2,10 @@ package com.digirevlabs.neonarcade
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -213,9 +215,23 @@ private fun GamePlayerScreen(game: ArcadeGame, onBack: () -> Unit) {
             factory = { context ->
                 WebView(context).apply {
                     setBackgroundColor(android.graphics.Color.parseColor("#0B0E14"))
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?
+                        ): Boolean {
+                            val url = request?.url?.toString() ?: return true
+                            return !url.startsWith("file:///android_asset/games/")
+                        }
+                    }
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = true
+                    settings.allowContentAccess = false
+                    @Suppress("DEPRECATION")
+                    settings.allowFileAccessFromFileURLs = false
+                    @Suppress("DEPRECATION")
+                    settings.allowUniversalAccessFromFileURLs = false
                     settings.cacheMode = WebSettings.LOAD_NO_CACHE
                     settings.mediaPlaybackRequiresUserGesture = false
                     loadUrl("file:///android_asset/games/${game.slug}.html")
