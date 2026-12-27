@@ -49,29 +49,52 @@
   .wrap-light .hud-pill.pink span { color: #db2777; }
 
   .touch-bar {
-    position: absolute; bottom: 12px; left: 12px; right: 12px;
-    display: none; justify-content: space-between; align-items: center;
-    z-index: 18; pointer-events: none;
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 12px calc(14px + env(safe-area-inset-bottom));
+    z-index: 18;
+    pointer-events: none;
   }
-  @media (pointer: coarse), (max-width: 720px) {
+  @media (pointer: coarse), (max-width: 768px) {
     .touch-bar { display: flex; }
   }
-  .touch-group { display: flex; gap: 8px; pointer-events: auto; }
+  .touch-group { display: flex; gap: 8px; pointer-events: auto; align-items: flex-end; }
+  .touch-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
   .t-btn {
-    width: 48px; height: 46px; border-radius: 12px;
-    background: rgba(15, 23, 42, 0.78);
-    border: 1.5px solid rgba(0, 229, 255, 0.45);
+    min-width: 62px; height: 60px; padding: 0 12px;
+    border-radius: 16px;
+    background: rgba(8, 12, 26, 0.82);
+    border: 1.5px solid rgba(0, 229, 255, 0.48);
     color: #00e5ff; font-family: 'Orbitron', sans-serif;
-    font-size: 11px; font-weight: 900; cursor: pointer;
-    touch-action: none;
+    font-size: 18px; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 6px 18px rgba(0,0,0,0.45), 0 0 16px rgba(0,229,255,0.15);
+    transition: transform 0.08s ease, background 0.1s ease, box-shadow 0.1s ease;
   }
-  .t-btn.wide { width: 64px; }
-  .t-btn.warp { border-color: #a855f7; color: #c084fc; width: 54px; }
-  .t-btn.fire { border-color: #ff007f; color: #ff007f; }
-  .t-btn:active { background: #00e5ff; color: #04040a; }
-  .t-btn.fire:active { background: #ff007f; color: #ffffff; }
-  .wrap-light .t-btn { background: rgba(255,255,255,0.88); border-color: #0284c7; color: #0284c7; }
-  .wrap-light .t-btn.fire { border-color: #db2777; color: #db2777; }
+  .t-btn .t-lbl { font-size: 8.5px; letter-spacing: 0.1em; opacity: 0.86; font-weight: 700; }
+  .t-btn.wide { min-width: 74px; height: 60px; }
+  .t-btn.warp {
+    min-width: 72px; height: 34px; border-radius: 999px;
+    font-size: 9.5px; letter-spacing: 0.12em;
+    background: rgba(88, 28, 135, 0.35);
+    border-color: rgba(168, 85, 247, 0.65); color: #d8b4fe;
+  }
+  .t-btn.fire {
+    min-width: 78px;
+    background: linear-gradient(180deg, rgba(255, 0, 127, 0.24), rgba(190, 24, 93, 0.34));
+    border-color: rgba(255, 0, 127, 0.72); color: #ff4da6;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 20px rgba(0,0,0,0.45), 0 0 20px rgba(255,0,127,0.24);
+  }
+  .t-btn:active, .t-btn.pressed { background: #00e5ff; color: #04040a; transform: scale(0.95); box-shadow: 0 0 22px rgba(0,229,255,0.65); }
+  .t-btn.warp:active, .t-btn.warp.pressed { background: #a855f7; color: #ffffff; }
+  .t-btn.fire:active, .t-btn.fire.pressed { background: #ff007f; color: #ffffff; box-shadow: 0 0 24px rgba(255,0,127,0.7); }
+  .wrap-light .t-btn { background: rgba(255,255,255,0.92); border-color: #0284c7; color: #0284c7; box-shadow: 0 4px 14px rgba(15,23,42,0.1); }
+  .wrap-light .t-btn.warp { background: rgba(243,232,255,0.95); border-color: #7e22ce; color: #7e22ce; }
+  .wrap-light .t-btn.fire { background: rgba(255,241,242,0.95); border-color: #db2777; color: #db2777; }
 
   .overlay {
     position: absolute; inset: 0;
@@ -112,15 +135,17 @@
 
   <canvas id="c"></canvas>
 
-  <div class="touch-bar">
+  <div class="touch-bar" aria-label="Touch flight controls">
     <div class="touch-group">
-      <button class="t-btn" id="btn-left">◀</button>
-      <button class="t-btn" id="btn-right">▶</button>
+      <button type="button" class="t-btn" id="btn-left" aria-label="Rotate left">◀</button>
+      <button type="button" class="t-btn" id="btn-right" aria-label="Rotate right">▶</button>
     </div>
-    <div class="touch-group">
-      <button class="t-btn warp" id="btn-warp">WARP</button>
-      <button class="t-btn wide" id="btn-thrust">THRUST</button>
-      <button class="t-btn wide fire" id="btn-fire">FIRE</button>
+    <div class="touch-right">
+      <button type="button" class="t-btn warp" id="btn-warp" aria-label="Hyperspace warp">WARP</button>
+      <div class="touch-group">
+        <button type="button" class="t-btn wide" id="btn-thrust" aria-label="Thrust"><span>▲</span><span class="t-lbl">THRUST</span></button>
+        <button type="button" class="t-btn wide fire" id="btn-fire" aria-label="Fire"><span>⚡</span><span class="t-lbl">FIRE</span></button>
+      </div>
     </div>
   </div>
 
@@ -813,12 +838,22 @@ document.addEventListener('keyup', e => {
 
 function bindTouch(id, prop) {
   const el = document.getElementById(id);
-  const on = e => { e.preventDefault(); keys[prop] = true; };
-  const off = e => { e.preventDefault(); keys[prop] = false; };
+  const on = e => {
+    e.preventDefault();
+    if (aiMode) setAiMode(false);
+    keys[prop] = true;
+    el.classList.add('pressed');
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  };
+  const off = e => {
+    if (e) e.preventDefault();
+    keys[prop] = false;
+    el.classList.remove('pressed');
+  };
   el.addEventListener('pointerdown', on);
   el.addEventListener('pointerup', off);
-  el.addEventListener('pointerleave', off);
   el.addEventListener('pointercancel', off);
+  el.addEventListener('lostpointercapture', off);
 }
 bindTouch('btn-left', 'left');
 bindTouch('btn-right', 'right');

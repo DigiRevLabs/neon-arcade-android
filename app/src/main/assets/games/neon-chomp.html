@@ -126,34 +126,46 @@
   }
 
   .dpad {
-    display: none; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 46px);
-    gap: 6px; z-index: 12; margin-top: 4px;
+    display: none;
+    width: 100%;
+    max-width: 460px;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 50px 50px;
+    gap: 8px;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    z-index: 12;
     touch-action: manipulation;
+    flex-shrink: 0;
   }
   @media (pointer: coarse), (max-width: 768px) {
     .dpad { display: grid; }
   }
   .dpad-btn {
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(0, 229, 255, 0.34);
-    color: #00e5ff; border-radius: 10px;
-    font-family: 'Orbitron', sans-serif; font-size: 16px; font-weight: 900;
+    background: linear-gradient(180deg, rgba(16, 24, 44, 0.92), rgba(10, 15, 30, 0.96));
+    border: 1.5px solid rgba(0, 229, 255, 0.36);
+    color: #00e5ff; border-radius: 14px;
+    font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 900;
     cursor: pointer; display: flex; align-items: center; justify-content: center;
     touch-action: manipulation;
-    user-select: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 14px rgba(0,0,0,0.35);
     transition: background 0.1s ease, color 0.1s ease, transform 0.08s ease, box-shadow 0.12s ease;
   }
+  .dpad-btn[data-dir="left"]  { grid-column: 1; grid-row: 1 / 3; font-size: 22px; }
+  .dpad-btn[data-dir="up"]    { grid-column: 2; grid-row: 1; }
+  .dpad-btn[data-dir="down"]  { grid-column: 2; grid-row: 2; }
+  .dpad-btn[data-dir="right"] { grid-column: 3; grid-row: 1 / 3; font-size: 22px; }
   .dpad-btn:active,
   .dpad-btn.pressed {
-    background: #00e5ff; color: #050510; transform: scale(0.95);
-    box-shadow: 0 0 14px rgba(0, 229, 255, 0.5);
+    background: #00e5ff; color: #050510; transform: scale(0.96);
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.55);
   }
   .dpad-btn.queued {
     border-color: #ffea00;
     color: #ffea00;
-    box-shadow: 0 0 10px rgba(255, 234, 0, 0.28);
+    box-shadow: 0 0 12px rgba(255, 234, 0, 0.32);
   }
-  .wrap-light .dpad-btn { background: #e2e8f0; border-color: #cbd5e1; color: #0f172a; }
+  .wrap-light .dpad-btn { background: #ffffff; border-color: #cbd5e1; color: #0f172a; box-shadow: 0 3px 10px rgba(15,23,42,0.08); }
   .wrap-light .dpad-btn:active,
   .wrap-light .dpad-btn.pressed { background: #0284c7; color: #ffffff; border-color: #0284c7; }
   .wrap-light .dpad-btn.queued { border-color: #d97706; color: #b45309; }
@@ -224,10 +236,8 @@
   </div>
 
   <div class="dpad" aria-label="Touch directional pad">
-    <div></div>
-    <button type="button" class="dpad-btn" data-dir="up" aria-label="Move up">▲</button>
-    <div></div>
     <button type="button" class="dpad-btn" data-dir="left" aria-label="Move left">◀</button>
+    <button type="button" class="dpad-btn" data-dir="up" aria-label="Move up">▲</button>
     <button type="button" class="dpad-btn" data-dir="down" aria-label="Move down">▼</button>
     <button type="button" class="dpad-btn" data-dir="right" aria-label="Move right">▶</button>
   </div>

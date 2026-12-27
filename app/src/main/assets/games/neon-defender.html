@@ -78,19 +78,64 @@
   .btn:active { transform: translateY(0) scale(0.98); }
 
   #mobileControls {
-    position: fixed; bottom: 16px; left: 0; right: 0;
-    display: none; justify-content: center; gap: 16px; z-index: 6;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+    z-index: 6;
+    pointer-events: none;
+  }
+  .ctrl-cluster {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
   }
   .m-btn {
-    width: 56px; height: 56px; border-radius: 50%;
-    background: rgba(0,229,255,0.14); border: 2px solid rgba(0,229,255,0.38);
-    color: #00e5ff; font-size: 22px; display: flex; align-items: center; justify-content: center;
-    user-select: none; -webkit-user-select: none; cursor: pointer;
-    backdrop-filter: blur(6px);
-    box-shadow: 0 0 16px rgba(0,229,255,0.22);
+    min-width: 68px; height: 64px; padding: 0 14px;
+    border-radius: 18px;
+    background: rgba(8, 12, 26, 0.82);
+    border: 1.5px solid rgba(0, 229, 255, 0.45);
+    color: #00e5ff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px; font-weight: 800;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none; cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 22px rgba(0,0,0,0.45), 0 0 18px rgba(0,229,255,0.16);
+    transition: transform 0.08s ease, background 0.1s ease, box-shadow 0.1s ease;
   }
-  .m-btn:active { background: rgba(0,229,255,0.35); transform: scale(0.94); }
-  @media (pointer: coarse) { #mobileControls { display: flex; } }
+  .m-btn .m-lbl {
+    font-size: 8.5px; letter-spacing: 0.12em; opacity: 0.85; font-weight: 700;
+  }
+  .m-btn.fire-btn {
+    min-width: 96px; height: 64px;
+    background: linear-gradient(180deg, rgba(255, 0, 68, 0.28), rgba(180, 0, 52, 0.36));
+    border-color: rgba(255, 42, 109, 0.72);
+    color: #ff4d7d;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 8px 24px rgba(0,0,0,0.48), 0 0 22px rgba(255,0,68,0.28);
+  }
+  .m-btn:active, .m-btn.pressed {
+    background: #00e5ff; color: #050510; transform: scale(0.95);
+    box-shadow: 0 0 24px rgba(0,229,255,0.65);
+  }
+  .m-btn.fire-btn:active, .m-btn.fire-btn.pressed {
+    background: #ff0044; color: #ffffff; transform: scale(0.95);
+    box-shadow: 0 0 28px rgba(255,0,68,0.75);
+  }
+  body.wrap-light .m-btn {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(2, 132, 199, 0.5);
+    color: #0284c7;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  }
+  body.wrap-light .m-btn.fire-btn {
+    background: rgba(255, 241, 242, 0.95);
+    border-color: rgba(225, 29, 72, 0.6);
+    color: #e11d48;
+  }
+  @media (pointer: coarse), (max-width: 768px) { #mobileControls { display: flex; } }
 </style>
 </head>
 <body>
@@ -99,10 +144,14 @@
   <div class="hud-pill"><span class="hud-best">BEST <span id="best">0</span></span></div>
 </div>
 <canvas id="c"></canvas>
-<div id="mobileControls">
-  <button class="m-btn" id="mLeft">◀</button>
-  <button class="m-btn" id="mFire">⚡</button>
-  <button class="m-btn" id="mRight">▶</button>
+<div id="mobileControls" aria-label="Touch flight controls">
+  <div class="ctrl-cluster">
+    <button type="button" class="m-btn" id="mLeft" aria-label="Move left">◀</button>
+    <button type="button" class="m-btn" id="mRight" aria-label="Move right">▶</button>
+  </div>
+  <div class="ctrl-cluster">
+    <button type="button" class="m-btn fire-btn" id="mFire" aria-label="Fire plasma"><span>⚡</span><span class="m-lbl">FIRE</span></button>
+  </div>
 </div>
 
 <div class="overlay" id="startScreen">
@@ -134,7 +183,8 @@ function resize() {
   canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (player) {
-    player.y = H - 84;
+    const hasTouchDeck = window.matchMedia('(pointer: coarse), (max-width: 768px)').matches;
+    player.y = H - (hasTouchDeck ? 124 : 84);
     player.x = Math.max(0, Math.min(W - player.w, player.x));
   }
 }
@@ -307,12 +357,30 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { keys[e.key] = false; });
 
-// Mobile
-document.getElementById('mLeft').addEventListener('touchstart', e => { e.preventDefault(); keys['ArrowLeft'] = true; }, { passive: false });
-document.getElementById('mLeft').addEventListener('touchend', () => { keys['ArrowLeft'] = false; });
-document.getElementById('mRight').addEventListener('touchstart', e => { e.preventDefault(); keys['ArrowRight'] = true; }, { passive: false });
-document.getElementById('mRight').addEventListener('touchend', () => { keys['ArrowRight'] = false; });
-document.getElementById('mFire').addEventListener('touchstart', e => { e.preventDefault(); shoot(); }, { passive: false });
+// Mobile split-thumb multi-touch controls
+function bindHoldBtn(id, keyName, onPress) {
+  const el = document.getElementById(id);
+  const down = e => {
+    e.preventDefault();
+    if (aiMode) setAiMode(false);
+    keys[keyName] = true;
+    el.classList.add('pressed');
+    if (onPress) onPress();
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  };
+  const up = e => {
+    if (e) e.preventDefault();
+    keys[keyName] = false;
+    el.classList.remove('pressed');
+  };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', up);
+}
+bindHoldBtn('mLeft', 'ArrowLeft');
+bindHoldBtn('mRight', 'ArrowRight');
+bindHoldBtn('mFire', ' ', shoot);
 
 function update() {
   tick++;
