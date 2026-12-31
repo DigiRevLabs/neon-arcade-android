@@ -44,28 +44,28 @@ data class ArcadeGame(
 )
 
 private val ARCADE_GAMES = listOf(
-    ArcadeGame("neon-snake", "Neon Snake", "Arcade", 0xFF00E5FF),
-    ArcadeGame("neon-drop", "Neon Drop", "Puzzle", 0xFFA855F7),
-    ArcadeGame("neon-2048", "Neon 2048", "Puzzle", 0xFF00E5FF),
-    ArcadeGame("neon-word", "Neon Word", "Word", 0xFF10B981),
-    ArcadeGame("neon-breakout", "Neon Breakout", "Arcade", 0xFFFFEA00),
-    ArcadeGame("neon-pong", "Neon Pong", "Classic", 0xFFA855F7),
-    ArcadeGame("neon-chomp", "Neon Chomp", "Maze", 0xFFFFEA00),
-    ArcadeGame("neon-flap", "Neon Flap", "Arcade", 0xFF00E5FF),
-    ArcadeGame("neon-mines", "Neon Mines", "Logic", 0xFFF59E0B),
-    ArcadeGame("neon-asteroids", "Neon Asteroids", "Shooter", 0xFF00E5FF),
-    ArcadeGame("neon-hopper", "Neon Hopper", "Classic", 0xFF10B981),
-    ArcadeGame("neon-run", "Neon Run", "Runner", 0xFFEC4899),
-    ArcadeGame("neon-defender", "Neon Defender", "Shooter", 0xFFEF4444),
-    ArcadeGame("neon-strike", "Neon Strike", "Shooter", 0xFFA855F7)
+    ArcadeGame("neon-snake", "Neon Snake", "Arcade", 0xFF22D3EE),
+    ArcadeGame("neon-drop", "Neon Drop", "Puzzle", 0xFF9B8AFB),
+    ArcadeGame("neon-2048", "Neon 2048", "Puzzle", 0xFF22D3EE),
+    ArcadeGame("neon-word", "Neon Word", "Word", 0xFF34D399),
+    ArcadeGame("neon-breakout", "Neon Breakout", "Arcade", 0xFFE5A443),
+    ArcadeGame("neon-pong", "Neon Pong", "Classic", 0xFF9B8AFB),
+    ArcadeGame("neon-chomp", "Neon Chomp", "Maze", 0xFFE5A443),
+    ArcadeGame("neon-flap", "Neon Flap", "Arcade", 0xFF22D3EE),
+    ArcadeGame("neon-mines", "Neon Mines", "Logic", 0xFFE5A443),
+    ArcadeGame("neon-asteroids", "Neon Asteroids", "Shooter", 0xFF22D3EE),
+    ArcadeGame("neon-hopper", "Neon Hopper", "Classic", 0xFF34D399),
+    ArcadeGame("neon-run", "Neon Run", "Runner", 0xFFE56B80),
+    ArcadeGame("neon-defender", "Neon Defender", "Shooter", 0xFFF87171),
+    ArcadeGame("neon-strike", "Neon Strike", "Shooter", 0xFF9B8AFB)
 )
 
-private val BgObsidian = Color(0xFF0B0E14)
-private val SurfaceCard = Color(0xFF141923)
-private val BorderSubtle = Color(0x18FFFFFF)
-private val TextPrimary = Color(0xFFF2F5FA)
-private val TextMuted = Color(0xFF919EB4)
-private val Cyan = Color(0xFF00E5FF)
+private val BgObsidian = Color(0xFF09090B)
+private val SurfaceCard = Color(0xFF111114)
+private val BorderSubtle = Color(0x14FFFFFF)
+private val TextPrimary = Color(0xFFFAFAFA)
+private val TextMuted = Color(0xFFA1A1AA)
+private val Cyan = Color(0xFF22D3EE)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -228,7 +228,7 @@ private fun GamePlayerScreen(game: ArcadeGame, onBack: () -> Unit) {
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
-                    setBackgroundColor(android.graphics.Color.parseColor("#0B0E14"))
+                    setBackgroundColor(android.graphics.Color.parseColor("#09090B"))
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun shouldInterceptRequest(
